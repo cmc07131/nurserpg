@@ -13,3 +13,6 @@ assets-src/
 
 # Verification runs: harness builds and evidence (screenshots, results)
 .verify/
+
+# Local clinical reference (not committed)
+.local-reference/

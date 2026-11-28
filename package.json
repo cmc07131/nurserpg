@@ -12,6 +12,8 @@
     "verify": "node scripts/verify/journeys/smoke.mjs && node scripts/verify/journeys/central-line.mjs && node scripts/verify/journeys/exam.mjs && node scripts/verify/journeys/delivery.mjs && node scripts/verify/journeys/nurse.mjs && node scripts/verify/journeys/lavage.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/source-sans-3": "^5.3.1",
+    "@fontsource-variable/source-serif-4": "^5.3.1",
     "@fontsource/press-start-2p": "^5.2.6",
     "@fontsource/vt323": "^5.2.6",
     "@pixiv/three-vrm": "^3.5.5",
