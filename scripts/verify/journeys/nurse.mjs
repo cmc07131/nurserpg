@@ -47,10 +47,18 @@ try {
   await click('nurse-sign-push')
   await ctx.shot('01-look')
   await next()
-  await click('nurse-ask-liquor')
-  await click('nurse-ask-allergy')
-  await click('nurse-ask-obstetric')
-  await click('nurse-ask-weeks')
+  await ctx.shot('02-ask-open')
+  // Ask findings are scored from the question chips, not picture hits.
+  const askQuestion = async (id) => {
+    const btn = page.getByTestId(id)
+    const tag = await btn.evaluate((el) => el.tagName)
+    if (tag !== 'BUTTON') throw new Error(`${id} should be a question button, not a picture hit (${tag})`)
+    await btn.click()
+  }
+  await askQuestion('nurse-ask-liquor')
+  await askQuestion('nurse-ask-allergy')
+  await askQuestion('nurse-ask-obstetric')
+  await askQuestion('nurse-ask-weeks')
   await ctx.shot('02-ask')
   await next()
   await click('nurse-ppe')

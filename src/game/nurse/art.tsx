@@ -56,9 +56,11 @@ function Plate({
     <figure className="nurse-shot">
       <div className="nurse-plate-frame" data-testid={testId}>
         <img src={src} alt={alt} draggable={false} />
-        <svg ref={svgRef} viewBox={viewBox} className="nurse-hotspots" aria-hidden={onPointerDown ? undefined : true} onPointerDown={onPointerDown}>
-          {children}
-        </svg>
+        {(children || onPointerDown) && (
+          <svg ref={svgRef} viewBox={viewBox} className="nurse-hotspots" aria-hidden={onPointerDown ? undefined : true} onPointerDown={onPointerDown}>
+            {children}
+          </svg>
+        )}
       </div>
     </figure>
   )
@@ -168,28 +170,32 @@ export function LookPicture({ run, onSign }: { run: NurseRun; onSign: (sign: 'cr
 /* ---------------------------------------------------------------- ask */
 
 export function AskScene({ run, onAsk }: { run: NurseRun; onAsk: (key: 'liquorAsk' | 'allergy' | 'obstetric' | 'weeks') => void }) {
-  const [line, setLine] = useState('Ask her from the bedside.')
+  const [line, setLine] = useState('Tap a question. She answers.')
   function ask(key: 'liquorAsk' | 'allergy' | 'obstetric' | 'weeks', said: string) {
     setLine(said)
     onAsk(key)
   }
+  const questions: { id: string; key: 'weeks' | 'obstetric' | 'allergy' | 'liquorAsk'; label: string; title: string; said: string; on: boolean }[] = [
+    { id: 'nurse-ask-weeks', key: 'weeks', label: 'Weeks', title: 'How many weeks', said: '39 weeks, her second pregnancy.', on: run.weeks },
+    { id: 'nurse-ask-obstetric', key: 'obstetric', label: 'This pregnancy', title: 'This pregnancy', said: 'One baby. No caesarean. No bleed.', on: run.obstetric },
+    { id: 'nurse-ask-allergy', key: 'allergy', label: 'Allergies', title: 'Allergies and medicines', said: 'No allergies and no medicines.', on: run.allergy },
+    { id: 'nurse-ask-liquor', key: 'liquorAsk', label: 'Waters', title: 'The waters', said: 'The waters are clear.', on: run.liquorAsk },
+  ]
   return (
     <>
-      <Plate src={PLATE('ask')} alt="Mrs Lai in an A&E cubicle, late pregnancy, a nurse at the bedside taking a rapid history.">
-        <Hit id="nurse-ask-weeks" title="How many weeks" on={run.weeks} onPress={() => ask('weeks', '39 weeks, her second pregnancy.')} x={150} y={170} w={270} h={210} />
-        <Hit id="nurse-ask-obstetric" title="This pregnancy" on={run.obstetric} onPress={() => ask('obstetric', 'One baby. No caesarean. No bleed.')} x={230} y={400} w={390} h={150} />
-        <Hit id="nurse-ask-allergy" title="Allergies and medicines" on={run.allergy} onPress={() => ask('allergy', 'No allergies and no medicines.')} x={170} y={540} w={250} h={150} />
-        <Hit id="nurse-ask-liquor" title="The waters" on={run.liquorAsk} onPress={() => ask('liquorAsk', 'The waters are clear.')} x={500} y={575} w={230} h={130} />
-      </Plate>
-      <Findings
-        items={[
-          { label: 'Weeks', on: run.weeks },
-          { label: 'This pregnancy', on: run.obstetric },
-          { label: 'Allergies', on: run.allergy },
-          { label: 'Waters', on: run.liquorAsk },
-        ]}
-        note={line}
-      />
+      <Plate src={PLATE('ask')} alt="Mrs Lai in an A&E cubicle, late pregnancy, a nurse at the bedside taking a rapid history." />
+      <div className="nurse-caption">
+        <ul className="nurse-ask-qs">
+          {questions.map((q) => (
+            <li key={q.id}>
+              <button type="button" className="nurse-ask-q" data-testid={q.id} data-on={q.on || undefined} aria-pressed={q.on} aria-label={q.title} onClick={() => ask(q.key, q.said)}>
+                {q.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="nurse-say">{line}</p>
+      </div>
     </>
   )
 }

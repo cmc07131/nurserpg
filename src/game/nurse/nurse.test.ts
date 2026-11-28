@@ -150,3 +150,16 @@ test('a run with one separation sign fails the mother row', () => {
   const two = { ...finished(), gush: true, lengthen: true, fundus: false }
   assert.equal(checkNurse(two).find((row) => row.key === 'mother')?.ok, true)
 })
+
+test('ask goals tell the learner to tap the questions, not the picture', () => {
+  const ask = DUTIES.find((duty) => duty.key === 'ask')
+  const hows = Object.fromEntries((ask?.goals ?? []).map((goal) => [goal.label, goal.how(freshNurse())]))
+  assert.equal(hows['The waters'], 'Tap Waters. She says the waters are clear.')
+  assert.equal(hows['Allergies and medicines'], 'Tap Allergies. No allergies and no medicines.')
+  assert.equal(hows['This pregnancy'], 'Tap This pregnancy. One baby, no caesarean, no bleed.')
+  assert.equal(hows['How many weeks'], 'Tap Weeks. She is 39 weeks, in her second pregnancy.')
+  assert.equal(ask?.lede, 'Tap a question. She answers.')
+  for (const how of Object.values(hows)) {
+    assert.equal(/sheet|her arm|her abdomen|tap her\b/i.test(how), false)
+  }
+})

@@ -241,27 +241,27 @@ export const DUTIES: readonly Duty[] = [
     label: 'Rapid history',
     range: 'Waters clear, no allergies or medicines, one baby, no previous caesarean or bleed, 39 weeks',
     why: 'The short history is normal, so you prepare for a normal birth in A&E.',
-    lede: 'Ask from the bedside. She answers.',
+    lede: 'Tap a question. She answers.',
     goals: [
       {
         label: 'The waters',
         ok: (r) => r.liquorAsk,
-        how: () => 'Tap the fluid on the sheet and ask. She says the waters are clear.',
+        how: () => 'Tap Waters. She says the waters are clear.',
       },
       {
         label: 'Allergies and medicines',
         ok: (r) => r.allergy,
-        how: () => 'Tap her arm and ask. No allergies and no medicines.',
+        how: () => 'Tap Allergies. No allergies and no medicines.',
       },
       {
         label: 'This pregnancy',
         ok: (r) => r.obstetric,
-        how: () => 'Tap her abdomen and ask. One baby, no caesarean, no bleed.',
+        how: () => 'Tap This pregnancy. One baby, no caesarean, no bleed.',
       },
       {
         label: 'How many weeks',
         ok: (r) => r.weeks,
-        how: () => 'Tap her and ask how many weeks. She is 39 weeks, in her second pregnancy.',
+        how: () => 'Tap Weeks. She is 39 weeks, in her second pregnancy.',
       },
     ],
     value: (r) => said([
