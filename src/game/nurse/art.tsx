@@ -6,7 +6,7 @@
  * New hit geometry is in this file, in a 1000×750 space (4:3 plates)
  * or the existing CLAMP_PICTURE 240×120 space (so the 4 cm journey tap still lands).
  */
-import { useRef, useState, type PointerEvent, type ReactNode, type Ref } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type Ref } from 'react'
 import { toLocal } from '../bench/kit'
 import { CLAMP_PICTURE, MIN_CLAMP_CM, cmAt, type NurseRun } from './model'
 
@@ -23,8 +23,23 @@ function Findings({
   items: Chip[]
   note?: string
   bad?: boolean
-  onHint?: (id: string) => void
+  onHint?: (id: string | null) => void
 }) {
+  const [pinned, setPinned] = useState<string | null>(null)
+  const [hovered, setHovered] = useState<string | null>(null)
+  const active = hovered ?? pinned
+
+  function emit(nextHover: string | null, nextPin: string | null) {
+    setHovered(nextHover)
+    setPinned(nextPin)
+    onHint?.(nextHover ?? nextPin)
+  }
+
+  useEffect(() => {
+    if (pinned && items.some((item) => item.hintId === pinned && item.on)) emit(hovered, null)
+    if (hovered && items.some((item) => item.hintId === hovered && item.on)) emit(null, pinned)
+  }, [items, pinned, hovered])
+
   return (
     <div className="nurse-caption">
       {items.length > 0 && (
@@ -32,7 +47,14 @@ function Findings({
           {items.map((item) => (
             <li key={item.label} data-on={item.on ? '' : undefined}>
               {item.hintId && onHint && !item.on ? (
-                <button type="button" className="nurse-hint-chip" onClick={() => onHint(item.hintId!)}>
+                <button
+                  type="button"
+                  className="nurse-hint-chip"
+                  data-hinted={item.hintId === active ? '' : undefined}
+                  onClick={() => emit(hovered, item.hintId === pinned ? null : item.hintId!)}
+                  onMouseEnter={() => emit(item.hintId!, pinned)}
+                  onMouseLeave={() => emit(null, pinned)}
+                >
                   {item.label}
                 </button>
               ) : (
@@ -51,11 +73,24 @@ function Findings({
   )
 }
 
+function useChipHint(plateOf?: Record<string, string>) {
+  const [hint, setHint] = useState<string | null>(null)
+  useEffect(() => {
+    if (!hint || !plateOf) return
+    const id = plateOf[hint]
+    if (!id) return
+    const root = document.querySelector('.nurse-bench') ?? document
+    root.querySelector(`[data-nurse-plate="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [hint, plateOf])
+  return [hint, setHint] as const
+}
+
 function Plate({
   src,
   alt,
   viewBox = '0 0 1000 750',
   testId,
+  plateId,
   children,
   svgRef,
   onPointerDown,
@@ -64,12 +99,13 @@ function Plate({
   alt: string
   viewBox?: string
   testId?: string
+  plateId?: string
   children?: ReactNode
   svgRef?: Ref<SVGSVGElement>
   onPointerDown?: (event: PointerEvent<SVGSVGElement>) => void
 }) {
   return (
-    <figure className="nurse-shot">
+    <figure className="nurse-shot" data-nurse-plate={plateId}>
       <div className="nurse-plate-frame" data-testid={testId}>
         <img src={src} alt={alt} draggable={false} />
         {(children || onPointerDown) && (
@@ -130,18 +166,6 @@ function Hit({
         strokeDasharray={showHint ? '10 8' : undefined}
       />
       {on && <circle cx={x + w - 18} cy={y + 18} r={9} fill="#1d6b45" />}
-    </g>
-  )
-}
-
-function Callout({ x, y, label }: { x: number; y: number; label: string }) {
-  const width = Math.max(168, Math.round(label.length * 9.2 + 28))
-  return (
-    <g className="nurse-callout" pointerEvents="none">
-      <rect x={x} y={y} width={width} height={34} rx={17} fill="rgba(255,252,245,0.94)" stroke="#1c1917" strokeWidth={1.5} />
-      <text x={x + 14} y={y + 22} fontSize={16} fontFamily="ui-sans-serif, system-ui, sans-serif" fill="#1c1917">
-        {label}
-      </text>
     </g>
   )
 }
@@ -255,12 +279,10 @@ export function PrepareScene({
   run: NurseRun
   onFlag: (key: 'ppe' | 'set' | 'pad' | 'drugOut' | 'bottles' | 'form' | 'explain' | 'consent') => void
 }) {
-  const [hint, setHint] = useState<string | null>(null)
-  const motherDone = run.explain && run.consent
-  const trolleyDone = run.set && run.pad && run.drugOut && run.bottles && run.form
+  const [hint, setHint] = useChipHint()
   return (
     <>
-      <Plate src={PLATE('prepare')} alt="A delivery trolley laid out in the A&E resuscitation room, with Mrs Lai on the bed and the nurse putting on a waterproof gown.">
+      <Plate plateId="prepare" src={PLATE('prepare')} alt="A delivery trolley laid out in the A&E resuscitation room, with Mrs Lai on the bed and the nurse putting on a waterproof gown.">
         <Hit id="nurse-explain" title="Explain and stay" on={run.explain} onPress={() => onFlag('explain')} hinted={hint === 'explain'} x={240} y={16} w={280} h={100} />
         <Hit id="nurse-consent" title="Verbal consent if a cut is needed" on={run.consent} onPress={() => onFlag('consent')} hinted={hint === 'consent'} x={200} y={120} w={300} h={90} />
         <Hit id="nurse-ppe" title="PPE" on={run.ppe} onPress={() => onFlag('ppe')} hinted={hint === 'ppe'} x={560} y={10} w={420} h={360} />
@@ -269,9 +291,6 @@ export function PrepareScene({
         <Hit id="nurse-drug-out" title="Syntometrine 1 ml on the trolley" on={run.drugOut} onPress={() => onFlag('drugOut')} hinted={hint === 'drugOut'} x={520} y={390} w={110} h={220} />
         <Hit id="nurse-bottles" title="EDTA and clotted bottles" on={run.bottles} onPress={() => onFlag('bottles')} hinted={hint === 'bottles'} x={600} y={500} w={200} h={200} />
         <Hit id="nurse-form" title="BBA/BOA form" on={run.form} onPress={() => onFlag('form')} hinted={hint === 'form'} x={800} y={370} w={190} h={280} />
-        {!motherDone && <Callout x={16} y={14} label="Mrs Lai — explain & consent" />}
-        {!run.ppe && <Callout x={560} y={16} label="Nurse — PPE" />}
-        {!trolleyDone && <Callout x={16} y={258} label="Trolley — equipment" />}
       </Plate>
       <Findings
         items={[
@@ -293,8 +312,18 @@ export function PrepareScene({
 
 /* ---------------------------------------------------------------- birth */
 
+const BIRTH_HINT_PLATE: Record<string, string> = {
+  time: 'birth-time',
+  cord: 'birth-baby',
+  liquor: 'birth-liquor',
+  shown: 'birth-show',
+  birthmark: 'birth-skin',
+}
+
 export function BirthScene({ run, onFlag }: { run: NurseRun; onFlag: (key: 'time' | 'cord' | 'liquor' | 'shown' | 'birthmark') => void }) {
-  const plate = !run.time ? 'birth-time' : !run.cord ? 'birth-baby' : !run.liquor ? 'birth-liquor' : !run.shown ? 'birth-show' : 'birth-skin'
+  const [hint, setHint] = useChipHint(BIRTH_HINT_PLATE)
+  const progress = !run.time ? 'birth-time' : !run.cord ? 'birth-baby' : !run.liquor ? 'birth-liquor' : !run.shown ? 'birth-show' : 'birth-skin'
+  const plate = (hint && BIRTH_HINT_PLATE[hint]) || progress
   const alt =
     plate === 'birth-time'
       ? 'Midwife Ms Chiu holds the wrapped newborn; the wall clock is there to call the time of birth.'
@@ -307,21 +336,22 @@ export function BirthScene({ run, onFlag }: { run: NurseRun; onFlag: (key: 'time
             : 'The newborn’s back and shoulder on a hospital cot, wrapped below, with no birthmark.'
   return (
     <>
-      <Plate src={PLATE(plate)} alt={alt}>
-        {plate === 'birth-time' && <Hit id="nurse-time" title="Time of birth" on={run.time} onPress={() => onFlag('time')} x={35} y={0} w={185} h={195} />}
-        {plate === 'birth-baby' && <Hit id="nurse-cord" title="No cord around the neck" on={run.cord} onPress={() => onFlag('cord')} x={370} y={230} w={560} h={480} />}
-        {plate === 'birth-liquor' && <Hit id="nurse-liquor" title="Liquor clear" on={run.liquor} onPress={() => onFlag('liquor')} x={20} y={400} w={960} h={340} />}
-        {plate === 'birth-show' && <Hit id="nurse-show" title="Baby shown, sex stated" on={run.shown} onPress={() => onFlag('shown')} x={240} y={250} w={500} h={420} />}
-        {plate === 'birth-skin' && <Hit id="nurse-look" title="No birthmark" on={run.birthmark} onPress={() => onFlag('birthmark')} x={70} y={220} w={650} h={500} />}
+      <Plate plateId={plate} src={PLATE(plate)} alt={alt}>
+        {plate === 'birth-time' && <Hit id="nurse-time" title="Time of birth" on={run.time} onPress={() => onFlag('time')} hinted={hint === 'time'} x={35} y={0} w={185} h={195} />}
+        {plate === 'birth-baby' && <Hit id="nurse-cord" title="No cord around the neck" on={run.cord} onPress={() => onFlag('cord')} hinted={hint === 'cord'} x={370} y={230} w={560} h={480} />}
+        {plate === 'birth-liquor' && <Hit id="nurse-liquor" title="Liquor clear" on={run.liquor} onPress={() => onFlag('liquor')} hinted={hint === 'liquor'} x={20} y={400} w={960} h={340} />}
+        {plate === 'birth-show' && <Hit id="nurse-show" title="Baby shown, sex stated" on={run.shown} onPress={() => onFlag('shown')} hinted={hint === 'shown'} x={240} y={250} w={500} h={420} />}
+        {plate === 'birth-skin' && <Hit id="nurse-look" title="No birthmark" on={run.birthmark} onPress={() => onFlag('birthmark')} hinted={hint === 'birthmark'} x={70} y={220} w={650} h={500} />}
       </Plate>
       <Findings
         items={[
-          { label: 'Time called', on: run.time },
-          { label: 'No cord on the neck', on: run.cord },
-          { label: 'Liquor clear', on: run.liquor },
-          { label: 'Shown: a girl', on: run.shown },
-          { label: 'No birthmark', on: run.birthmark },
+          { label: 'Time called', on: run.time, hintId: 'time' },
+          { label: 'No cord on the neck', on: run.cord, hintId: 'cord' },
+          { label: 'Liquor clear', on: run.liquor, hintId: 'liquor' },
+          { label: 'Shown: a girl', on: run.shown, hintId: 'shown' },
+          { label: 'No birthmark', on: run.birthmark, hintId: 'birthmark' },
         ]}
+        onHint={setHint}
         note="Midwife Ms Chiu delivers. You call it, look, and show the baby."
       />
     </>
@@ -379,6 +409,14 @@ function IvoryClamp({ x, y, bad = false }: { x: number; y: number; bad?: boolean
 
 /* ---------------------------------------------------------------- drug */
 
+const DRUG_HINT_PLATE: Record<string, string> = {
+  palpated: 'palpate',
+  syntometrine: 'thigh',
+  drugTime: 'clock',
+  edta: 'tubes',
+  clotted: 'tubes',
+}
+
 export function DrugScene({
   run,
   onPalpate,
@@ -390,6 +428,7 @@ export function DrugScene({
   onInject: () => void
   onFlag: (key: 'drugTime' | 'edta' | 'clotted') => void
 }) {
+  const [hint, setHint] = useChipHint(DRUG_HINT_PLATE)
   const early = run.drugEarly
   const note = early
     ? 'Too soon. Feel for one baby before the injection.'
@@ -400,29 +439,30 @@ export function DrugScene({
         : 'Both hands on the abdomen before any injection.'
   return (
     <>
-      <Plate src={PLATE('drug-palpate')} alt="Gloved hands palpating the abdomen, excluding a second twin.">
-        <Hit id="nurse-palpate" title="Palpate: no second twin" on={run.palpated} onPress={onPalpate} x={180} y={140} w={680} h={460} />
+      <Plate plateId="palpate" src={PLATE('drug-palpate')} alt="Gloved hands palpating the abdomen, excluding a second twin.">
+        <Hit id="nurse-palpate" title="Palpate: no second twin" on={run.palpated} onPress={onPalpate} hinted={hint === 'palpated'} x={180} y={140} w={680} h={460} />
       </Plate>
-      <Plate src={PLATE('drug-thigh')} alt="Intramuscular injection into a realistic adult lateral thigh.">
-        <Hit id="nurse-syntometrine" title="Syntometrine 1 ml IM" on={run.syntometrine} onPress={onInject} x={420} y={180} w={500} h={320} />
+      <Plate plateId="thigh" src={PLATE('drug-thigh')} alt="Intramuscular injection into a realistic adult lateral thigh.">
+        <Hit id="nurse-syntometrine" title="Syntometrine 1 ml IM" on={run.syntometrine} onPress={onInject} hinted={hint === 'syntometrine'} x={420} y={180} w={500} h={320} />
       </Plate>
       <div className="nurse-split">
-        <Plate src={PLATE('tubes')} alt="EDTA purple-cap and plain red-cap blood tubes, and a clear 1 ml ampoule.">
-          <Hit id="nurse-label-edta" title="Label the EDTA bottle" on={run.edta} onPress={() => onFlag('edta')} x={240} y={120} w={210} h={530} />
-          <Hit id="nurse-label-clotted" title="Label the clotted bottle" on={run.clotted} onPress={() => onFlag('clotted')} x={460} y={120} w={220} h={530} />
+        <Plate plateId="tubes" src={PLATE('tubes')} alt="EDTA purple-cap and plain red-cap blood tubes, and a clear 1 ml ampoule.">
+          <Hit id="nurse-label-edta" title="Label the EDTA bottle" on={run.edta} onPress={() => onFlag('edta')} hinted={hint === 'edta'} x={240} y={120} w={210} h={530} />
+          <Hit id="nurse-label-clotted" title="Label the clotted bottle" on={run.clotted} onPress={() => onFlag('clotted')} hinted={hint === 'clotted'} x={460} y={120} w={220} h={530} />
         </Plate>
-        <Plate src={PLATE('ask')} alt="The resuscitation-room clock, to record the injection time.">
-          <Hit id="nurse-drug-time" title="Record the injection time" on={run.drugTime} onPress={() => onFlag('drugTime')} x={280} y={20} w={220} h={200} />
+        <Plate plateId="clock" src={PLATE('ask')} alt="The resuscitation-room clock, to record the injection time.">
+          <Hit id="nurse-drug-time" title="Record the injection time" on={run.drugTime} onPress={() => onFlag('drugTime')} hinted={hint === 'drugTime'} x={280} y={20} w={220} h={200} />
         </Plate>
       </div>
       <Findings
         items={[
-          { label: 'Palpated', on: run.palpated },
-          { label: 'Syntometrine 1 ml IM', on: run.syntometrine && !run.drugEarly },
-          { label: 'Time written', on: run.drugTime },
-          { label: 'EDTA labelled', on: run.edta },
-          { label: 'Clotted labelled', on: run.clotted },
+          { label: 'Palpated', on: run.palpated, hintId: 'palpated' },
+          { label: 'Syntometrine 1 ml IM', on: run.syntometrine && !run.drugEarly, hintId: 'syntometrine' },
+          { label: 'Time written', on: run.drugTime, hintId: 'drugTime' },
+          { label: 'EDTA labelled', on: run.edta, hintId: 'edta' },
+          { label: 'Clotted labelled', on: run.clotted, hintId: 'clotted' },
         ]}
+        onHint={setHint}
         note={note}
         bad={early}
       />
@@ -432,6 +472,18 @@ export function DrugScene({
 
 /* ---------------------------------------------------------------- mother */
 
+const MOTHER_HINT_PLATE: Record<string, string> = {
+  gush: 'separation',
+  lengthen: 'separation',
+  fundus: 'fundus',
+  vessels: 'vessels',
+  bag: 'placenta',
+  padOn: 'care',
+  warm: 'care',
+  loss: 'care',
+  pulse: 'care',
+}
+
 export function MotherScene({
   run,
   onFlag,
@@ -439,39 +491,41 @@ export function MotherScene({
   run: NurseRun
   onFlag: (key: 'gush' | 'lengthen' | 'fundus' | 'vessels' | 'bag' | 'padOn' | 'warm' | 'loss' | 'pulse') => void
 }) {
+  const [hint, setHint] = useChipHint(MOTHER_HINT_PLATE)
   return (
     <>
-      <Plate src={PLATE('separation')} alt="After the birth: the cord lengthens on its own, and there is a modest gush. You do not pull.">
-        <Hit id="nurse-sign-gush" title="A gush" on={run.gush} onPress={() => onFlag('gush')} x={430} y={560} w={320} h={160} />
-        <Hit id="nurse-sign-length" title="The cord lengthens" on={run.lengthen} onPress={() => onFlag('lengthen')} x={420} y={280} w={200} h={320} />
+      <Plate plateId="separation" src={PLATE('separation')} alt="After the birth: the cord lengthens on its own, and there is a modest gush. You do not pull.">
+        <Hit id="nurse-sign-gush" title="A gush" on={run.gush} onPress={() => onFlag('gush')} hinted={hint === 'gush'} x={430} y={560} w={320} h={160} />
+        <Hit id="nurse-sign-length" title="The cord lengthens" on={run.lengthen} onPress={() => onFlag('lengthen')} hinted={hint === 'lengthen'} x={420} y={280} w={200} h={320} />
       </Plate>
-      <Plate src={PLATE('drug-palpate')} alt="The fundus, felt with both hands: firm, globular, and risen.">
-        <Hit id="nurse-sign-fundus" title="Fundus firm and risen" on={run.fundus} onPress={() => onFlag('fundus')} x={180} y={140} w={680} h={460} />
+      <Plate plateId="fundus" src={PLATE('drug-palpate')} alt="The fundus, felt with both hands: firm, globular, and risen.">
+        <Hit id="nurse-sign-fundus" title="Fundus firm and risen" on={run.fundus} onPress={() => onFlag('fundus')} hinted={hint === 'fundus'} x={180} y={140} w={680} h={460} />
       </Plate>
-      <Plate src={PLATE('vessels')} alt="The cut end of the cord: two arteries and one vein in Wharton’s jelly.">
-        <Hit id="nurse-vessels" title="Two arteries and one vein" on={run.vessels} onPress={() => onFlag('vessels')} x={300} y={180} w={400} h={400} />
+      <Plate plateId="vessels" src={PLATE('vessels')} alt="The cut end of the cord: two arteries and one vein in Wharton’s jelly.">
+        <Hit id="nurse-vessels" title="Two arteries and one vein" on={run.vessels} onPress={() => onFlag('vessels')} hinted={hint === 'vessels'} x={300} y={180} w={400} h={400} />
       </Plate>
-      <Plate src={PLATE('placenta')} alt="The placenta sealed in a labelled specimen bag.">
-        <Hit id="nurse-bag" title="Placenta in a labelled bag" on={run.bag} onPress={() => onFlag('bag')} x={280} y={160} w={440} h={480} />
+      <Plate plateId="placenta" src={PLATE('placenta')} alt="The placenta sealed in a labelled specimen bag.">
+        <Hit id="nurse-bag" title="Placenta in a labelled bag" on={run.bag} onPress={() => onFlag('bag')} hinted={hint === 'bag'} x={280} y={160} w={440} h={480} />
       </Plate>
-      <Plate src={PLATE('mother-care')} alt="Aftercare at the bedside: pulse, a maternity pad, a warm blanket, and a dish to estimate loss.">
-        <Hit id="nurse-pulse" title="Pulse rechecked" on={run.pulse} onPress={() => onFlag('pulse')} x={430} y={320} w={280} h={210} />
-        <Hit id="nurse-warm" title="Warm and dry" on={run.warm} onPress={() => onFlag('warm')} x={180} y={450} w={300} h={180} />
-        <Hit id="nurse-pad-on" title="Maternity pad on" on={run.padOn} onPress={() => onFlag('padOn')} x={500} y={560} w={290} h={160} />
-        <Hit id="nurse-loss" title="Blood loss estimated" on={run.loss} onPress={() => onFlag('loss')} x={340} y={600} w={200} h={130} />
+      <Plate plateId="care" src={PLATE('mother-care')} alt="Aftercare at the bedside: pulse, a maternity pad, a warm blanket, and a dish to estimate loss.">
+        <Hit id="nurse-pulse" title="Pulse rechecked" on={run.pulse} onPress={() => onFlag('pulse')} hinted={hint === 'pulse'} x={430} y={320} w={280} h={210} />
+        <Hit id="nurse-warm" title="Warm and dry" on={run.warm} onPress={() => onFlag('warm')} hinted={hint === 'warm'} x={180} y={450} w={300} h={180} />
+        <Hit id="nurse-pad-on" title="Maternity pad on" on={run.padOn} onPress={() => onFlag('padOn')} hinted={hint === 'padOn'} x={500} y={560} w={290} h={160} />
+        <Hit id="nurse-loss" title="Blood loss estimated" on={run.loss} onPress={() => onFlag('loss')} hinted={hint === 'loss'} x={340} y={600} w={200} h={130} />
       </Plate>
       <Findings
         items={[
-          { label: 'Gush', on: run.gush },
-          { label: 'Cord lengthens', on: run.lengthen },
-          { label: 'Fundus risen', on: run.fundus },
-          { label: 'Two arteries, one vein', on: run.vessels },
-          { label: 'Placenta bagged', on: run.bag },
-          { label: 'Maternity pad', on: run.padOn },
-          { label: 'Warm and dry', on: run.warm },
-          { label: 'Loss estimated', on: run.loss },
-          { label: 'Pulse rechecked', on: run.pulse },
+          { label: 'Gush', on: run.gush, hintId: 'gush' },
+          { label: 'Cord lengthens', on: run.lengthen, hintId: 'lengthen' },
+          { label: 'Fundus risen', on: run.fundus, hintId: 'fundus' },
+          { label: 'Two arteries, one vein', on: run.vessels, hintId: 'vessels' },
+          { label: 'Placenta bagged', on: run.bag, hintId: 'bag' },
+          { label: 'Maternity pad', on: run.padOn, hintId: 'padOn' },
+          { label: 'Warm and dry', on: run.warm, hintId: 'warm' },
+          { label: 'Loss estimated', on: run.loss, hintId: 'loss' },
+          { label: 'Pulse rechecked', on: run.pulse, hintId: 'pulse' },
         ]}
+        onHint={setHint}
         note="Watch. It separates on its own. Do not pull."
       />
     </>
@@ -487,23 +541,25 @@ export function HandoverScene({
   run: NurseRun
   onFlag: (key: 'stable' | 'ward' | 'specimens' | 'papers' | 'escort') => void
 }) {
+  const [hint, setHint] = useChipHint()
   return (
     <>
-      <Plate src={PLATE('handover')} alt="Handover: a stable mother, the labour-ward telephone, labelled bottles and papers on a tray, and a nurse ready with the transfer bag.">
-        <Hit id="nurse-stable" title="Mother and baby stable" on={run.stable} onPress={() => onFlag('stable')} x={80} y={80} w={420} h={440} />
-        <Hit id="nurse-ward" title="Labour ward called" on={run.ward} onPress={() => onFlag('ward')} x={500} y={80} w={130} h={180} />
-        <Hit id="nurse-escort" title="Escort with the transfer bag and a phone" on={run.escort} onPress={() => onFlag('escort')} x={630} y={40} w={350} h={700} />
-        <Hit id="nurse-specimens" title="Bottles and placenta go with her" on={run.specimens} onPress={() => onFlag('specimens')} x={70} y={560} w={340} h={180} />
-        <Hit id="nurse-papers" title="A&E charts and BBA/BOA" on={run.papers} onPress={() => onFlag('papers')} x={410} y={560} w={270} h={180} />
+      <Plate plateId="handover" src={PLATE('handover')} alt="Handover: a stable mother, the labour-ward telephone, labelled bottles and papers on a tray, and a nurse ready with the transfer bag.">
+        <Hit id="nurse-stable" title="Mother and baby stable" on={run.stable} onPress={() => onFlag('stable')} hinted={hint === 'stable'} x={80} y={80} w={420} h={440} />
+        <Hit id="nurse-ward" title="Labour ward called" on={run.ward} onPress={() => onFlag('ward')} hinted={hint === 'ward'} x={500} y={80} w={130} h={180} />
+        <Hit id="nurse-escort" title="Escort with the transfer bag and a phone" on={run.escort} onPress={() => onFlag('escort')} hinted={hint === 'escort'} x={630} y={40} w={350} h={700} />
+        <Hit id="nurse-specimens" title="Bottles and placenta go with her" on={run.specimens} onPress={() => onFlag('specimens')} hinted={hint === 'specimens'} x={70} y={560} w={340} h={180} />
+        <Hit id="nurse-papers" title="A&E charts and BBA/BOA" on={run.papers} onPress={() => onFlag('papers')} hinted={hint === 'papers'} x={410} y={560} w={270} h={180} />
       </Plate>
       <Findings
         items={[
-          { label: 'Both stable', on: run.stable },
-          { label: 'Labour ward called', on: run.ward },
-          { label: 'Specimens with her', on: run.specimens },
-          { label: 'Charts and BBA/BOA', on: run.papers },
-          { label: 'Escort, bag, phone', on: run.escort },
+          { label: 'Both stable', on: run.stable, hintId: 'stable' },
+          { label: 'Labour ward called', on: run.ward, hintId: 'ward' },
+          { label: 'Specimens with her', on: run.specimens, hintId: 'specimens' },
+          { label: 'Charts and BBA/BOA', on: run.papers, hintId: 'papers' },
+          { label: 'Escort, bag, phone', on: run.escort, hintId: 'escort' },
         ]}
+        onHint={setHint}
         note="Phone the ward, pack the tray, and walk with them."
       />
     </>
