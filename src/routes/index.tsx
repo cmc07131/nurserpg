@@ -11,7 +11,7 @@ export const Route = createFileRoute('/')({
   component: TitlePage,
 })
 
-const CHOICES: RoleId[] = ['nurse', 'doctor', 'midwife']
+const CHOICES: RoleId[] = ['nurse', 'midwife']
 
 function TitlePage() {
   const navigate = useNavigate()
@@ -47,8 +47,7 @@ function TitlePage() {
         <p className="title-sub">CHOOSE WHO YOU ARE</p>
         <div className="title-stage">
           <Sprite role="nurse" facing="e" walk />
-          <Sprite role="doctor" facing="e" walk scale={4} />
-          <Sprite role="nurse" facing="w" walk />
+          <Sprite role="midwife" facing="w" walk />
         </div>
       </div>
       {!started ? (

@@ -100,6 +100,7 @@ export type Look = {
 
 export const LOOKS: Record<string, Look> = {
   doctor: { hair: '#383040', hairHi: '#686078', skin: '#f8c8a0', coat: '#f8f8f8', coatShade: '#b8c0d0', inner: '#3878d8', pants: '#3060b0' },
+  midwife: { hair: '#282020', hairHi: '#585050', skin: '#f8d0a8', coat: '#2a9a8a', coatShade: '#1c7068', inner: '#f8f8f8', pants: '#1c7068' },
   nurse: { hair: '#704020', hairHi: '#a86838', skin: '#f8d0a8', coat: '#40b0a0', coatShade: '#288070', inner: '#f8f8f8', pants: '#288070', longHair: true },
   examiner: { hair: '#a8a8b0', hairHi: '#e0e0e8', skin: '#f0c098', coat: '#505870', coatShade: '#383e50', inner: '#d03838', pants: '#383e50' },
   partner: { hair: '#282020', hairHi: '#585050', skin: '#e8b890', coat: '#e87838', coatShade: '#b05020', inner: '#f8e0a0', pants: '#405890' },

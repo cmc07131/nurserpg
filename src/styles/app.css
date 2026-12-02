@@ -420,6 +420,16 @@ button {
   line-height: 1.9;
 }
 
+.stem-room {
+  display: block;
+  width: 100%;
+  max-height: 210px;
+  margin: 8px 0 6px;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 8px;
+}
+
 .sheet-meta {
   margin: 0 0 6px;
   font-size: 7px;

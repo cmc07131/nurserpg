@@ -24,10 +24,13 @@ const FLAGS: Flag[] = [
   'perineum',
   'anus',
   'push',
-  'liquorAsk',
+  'contractions',
+  'membraneRupture',
+  'gravidaParity',
+  'maturity',
+  'anFollowup',
+  'medicalHistory',
   'allergy',
-  'obstetric',
-  'weeks',
   'ppe',
   'set',
   'pad',
@@ -139,9 +142,14 @@ test('the look opening does not name the sign', () => {
     'You are an AED nurse assessing a pregnant woman at triage. She says, ‘I have to push!’ Her perineum is exposed for assessment. Look closely at the picture. What sign suggests that birth is imminent?',
   )
   assert.equal(/crown/i.test(look?.lede ?? ''), false)
-  assert.equal(/crown/i.test(ROLES.nurse.stem), false)
-  assert.equal(/crowning/.test(ROLES.doctor.stem), true)
-  assert.equal(/crowning/.test(ROLES.midwife.stem), true)
+  assert.match(ROLES.nurse.stem, /The head is crowning/)
+  assert.match(ROLES.nurse.stem, /You are an A&E nurse/)
+  assert.match(ROLES.nurse.stem, /Ms Chiu/)
+  assert.match(ROLES.doctor.stem, /crowning/)
+  assert.match(ROLES.midwife.stem, /crowning/)
+  assert.match(ROLES.midwife.stem, /assistance by an AED nurse, Ms Wong/)
+  assert.equal(ROLES.nurse.blurb, 'You assist the birth')
+  assert.equal(ROLES.midwife.blurb, 'You conduct the birth')
 })
 
 test('a run with one separation sign fails the mother row', () => {
@@ -151,13 +159,17 @@ test('a run with one separation sign fails the mother row', () => {
   assert.equal(checkNurse(two).find((row) => row.key === 'mother')?.ok, true)
 })
 
-test('ask goals tell the learner to tap the questions, not the picture', () => {
+test('ask goals cover all seven history questions, tapped as buttons', () => {
   const ask = DUTIES.find((duty) => duty.key === 'ask')
+  assert.equal(ask?.goals.length, 7)
   const hows = Object.fromEntries((ask?.goals ?? []).map((goal) => [goal.label, goal.how(freshNurse())]))
-  assert.equal(hows['The waters'], 'Tap Waters. She says the waters are clear.')
-  assert.equal(hows['Allergies and medicines'], 'Tap Allergies. No allergies and no medicines.')
-  assert.equal(hows['This pregnancy'], 'Tap This pregnancy. One baby, no caesarean, no bleed.')
-  assert.equal(hows['How many weeks'], 'Tap Weeks. She is 39 weeks, in her second pregnancy.')
+  assert.equal(hows['Contractions'], 'Tap Contractions. 1 min strong contraction every 2 min.')
+  assert.equal(hows['Membrane Rupture'], 'Tap Membrane Rupture. Few mins ago with clear fluid.')
+  assert.equal(hows['Gravida and parity'], 'Tap Gravida and parity. G2P1.')
+  assert.equal(hows['Maturity'], 'Tap Maturity. 39 weeks.')
+  assert.equal(hows['AN follow-up'], 'Tap AN follow-up. Regular and normal.')
+  assert.equal(hows['Medical History'], 'Tap Medical History. GPH.')
+  assert.equal(hows['Allergy'], 'Tap Allergy. NKDA.')
   assert.equal(ask?.lede, 'Tap a question. She answers.')
   for (const how of Object.values(hows)) {
     assert.equal(/sheet|her arm|her abdomen|tap her\b/i.test(how), false)

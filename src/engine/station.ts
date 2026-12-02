@@ -243,7 +243,7 @@ function resusBay(): Template {
     },
     bed: { x: 5, y: 4 },
     standing: { x: 5, y: 6 },
-    roles: { nurse: { x: 9, y: 3 }, examiner: { x: 8, y: 7 } },
+    roles: { nurse: { x: 9, y: 3 }, midwife: { x: 3, y: 6 }, examiner: { x: 8, y: 7 } },
     free: [
       { x: 2, y: 7 },
       { x: 9, y: 6 },
@@ -276,7 +276,7 @@ function cubicle(kind: 'exam' | 'talk'): Template {
     room: { template: 'cubicle', cols: 10, rows: 8, tileSize: 32, playerStart: { x: 4, y: 6 }, props, interactables },
     bed: { x: 4, y: 3 },
     standing: kind === 'exam' ? { x: 2, y: 4 } : { x: 4, y: 2 },
-    roles: { examiner: { x: 8, y: 5 }, nurse: { x: 6, y: 1 } },
+    roles: { examiner: { x: 8, y: 5 }, nurse: { x: 6, y: 1 }, midwife: { x: 2, y: 4 } },
     free: [
       { x: 2, y: 3 },
       { x: 6, y: 2 },

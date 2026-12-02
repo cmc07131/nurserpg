@@ -21,11 +21,11 @@ export const ROLES: Record<RoleId, RoleBrief> = {
     id: 'doctor',
     short: 'Doctor',
     blurb: 'You conduct the birth',
-    partner: 'Nurse Chiu',
-    stem: 'Birth room. Mrs Lai, 28, is at 39 weeks in her second pregnancy. The pregnancy has been normal. The head is crowning. There are no complications.\n\nYou are the doctor. Nurse Chiu, the midwife, is with you. Conduct the delivery and the third stage.',
-    prepHint: 'Ask Nurse Chiu: neonatal nurse, the pack, warmth, oxytocin 10 IU.',
+    partner: 'Ms Chiu',
+    stem: 'A&E resuscitation room.\nMrs Lai, 29, is at 39 weeks in her second pregnancy. The pregnancy has been normal. The head is crowning.\n\nYou are the doctor. Midwife Ms Chiu is with you. Conduct the delivery and the third stage.',
+    prepHint: 'Ask Ms Chiu: neonatal nurse, the pack, warmth, oxytocin 10 IU.',
     prep: [
-      'Nurse Chiu, stay with me. Neonatal nurse for the baby.',
+      'Ms Chiu, stay with me. Neonatal nurse for the baby.',
       'PPE on; sterile delivery pack, two clamps and scissors',
       'Warm towels, a hat, and the resuscitaire on',
       'Draw up oxytocin 10 IU for the third stage',
@@ -35,11 +35,11 @@ export const ROLES: Record<RoleId, RoleBrief> = {
     id: 'midwife',
     short: 'Midwife',
     blurb: 'You conduct the birth',
-    partner: 'Nurse Wong',
-    stem: 'Birth room. Mrs Lai, 28, is at 39 weeks in her second pregnancy. The pregnancy has been normal. The head is crowning. There are no complications.\n\nYou are the midwife. Nurse Wong, the AED nurse, is with you. Conduct the delivery and the third stage.',
-    prepHint: 'Ask Nurse Wong: neonatal nurse, the pack, warmth, oxytocin 10 IU drawn up and labelled.',
+    partner: 'Ms Wong',
+    stem: 'A&E resuscitation room.\nMrs Lai, 29, is at 39 weeks in her second pregnancy. The pregnancy has been normal. The head is crowning.\n\nYou are a midwife with assistance by an AED nurse, Ms Wong. You are assigned to handle the mother in this imminent delivery.',
+    prepHint: 'Ask Ms Wong: neonatal nurse, the pack, warmth, oxytocin 10 IU drawn up and labelled.',
     prep: [
-      'Nurse Wong, call the neonatal nurse and stay with Mrs Lai',
+      'Ms Wong, call the neonatal nurse and stay with Mrs Lai',
       'Open the sterile pack; PPE, two clamps and scissors',
       'Warm towels, a hat, resuscitaire checked and on',
       'Draw up oxytocin 10 IU and label it for the third stage',
@@ -47,13 +47,13 @@ export const ROLES: Record<RoleId, RoleBrief> = {
   },
   nurse: {
     id: 'nurse',
-    short: 'AED nurse',
-    blurb: 'You nurse the A&E birth',
-    partner: 'Nurse Chiu',
-    stem: 'A&E. Mrs Lai, 28, is at 39 weeks in her second pregnancy. The pregnancy has been normal. There are no complications.\n\nYou are the AED nurse. Nurse Chiu, the midwife, conducts the birth. You do not conduct the birth, and you do not assess the cervix.',
+    short: 'A&E nurse',
+    blurb: 'You assist the birth',
+    partner: 'Ms Chiu',
+    stem: 'A&E resuscitation room.\nMrs Lai, 29, is at 39 weeks in her second pregnancy. The pregnancy has been normal. The head is crowning.\n\nYou are an A&E nurse. You are assigned to help midwife, Ms Chiu, to handle this imminent delivery.',
     prepHint: 'Nursing management: call both nurses, set out the pack, warmth, oxytocin drawn up and labelled.',
     prep: [
-      'Call Nurse Chiu and the neonatal nurse: one for Mrs Lai, one for the baby',
+      'Call Ms Chiu and the neonatal nurse: one for Mrs Lai, one for the baby',
       'Set out the sterile pack and PPE for the midwife: two clamps and scissors',
       'Warm towels, a hat, and the resuscitaire checked and on',
       'Draw up oxytocin 10 IU, label it, and keep it ready',
@@ -108,9 +108,9 @@ export function applyRole(pack: Pack, role: RoleId): Pack {
   }
   return {
     ...pack,
-    title: nurse ? 'AED nurse · Imminent birth' : `${brief.short} · Normal delivery`,
+    title: nurse ? `${brief.short} · Imminent birth` : `${brief.short} · Normal delivery`,
     meta: { ...pack.meta, stem: brief.stem },
-    cast: pack.cast.map((person) => (person.id === 'midwife' ? { ...person, displayName: brief.partner } : { ...person })),
+    cast: pack.cast.map((person) => ({ ...person })),
     actions,
     phases: (pack.phases ?? [])
       .filter((phase) => (nurse ? phase.steps.every((id) => id === 'nurse') : phase.steps.every((id) => id !== 'nurse')))

@@ -148,8 +148,8 @@ export function LookPicture({ run, onSign }: { run: NurseRun; onSign: (sign: 'cr
     <>
       <Plate src={PLATE('look')} alt="Lithotomy view at triage: a wet occiput is crowning, the perineum is bulging, and the anus is pouting." testId="nurse-picture">
         <HitEllipse id="nurse-sign-crowning" title="Crowning" on={run.crowning} onPress={() => onSign('crowning')} cx={500} cy={305} rx={120} ry={145} />
-        <HitEllipse id="nurse-sign-perineum" title="Bulging perineum" on={run.perineum} onPress={() => onSign('perineum')} cx={500} cy={485} rx={140} ry={52} />
-        <HitEllipse id="nurse-sign-anus" title="Pouting anus" on={run.anus} onPress={() => onSign('anus')} cx={500} cy={595} rx={42} ry={32} />
+        <HitEllipse id="nurse-sign-perineum" title="Bulging perineum" on={run.perineum} onPress={() => onSign('perineum')} cx={500} cy={472} rx={48} ry={28} />
+        <HitEllipse id="nurse-sign-anus" title="Pouting anus" on={run.anus} onPress={() => onSign('anus')} cx={500} cy={527} rx={22} ry={20} />
       </Plate>
       <button type="button" className="nurse-quote" data-testid="nurse-sign-push" data-on={run.push || undefined} onClick={() => onSign('push')}>
         “I have to push!”
@@ -161,7 +161,7 @@ export function LookPicture({ run, onSign }: { run: NurseRun; onSign: (sign: 'cr
           { label: 'Anus pouting', on: run.anus },
           { label: 'She has to push', on: run.push },
         ]}
-        note="Her right is on your left. Tap what you can see, and what she says."
+        note="Tap what you can see, and what she says."
       />
     </>
   )
@@ -169,17 +169,22 @@ export function LookPicture({ run, onSign }: { run: NurseRun; onSign: (sign: 'cr
 
 /* ---------------------------------------------------------------- ask */
 
-export function AskScene({ run, onAsk }: { run: NurseRun; onAsk: (key: 'liquorAsk' | 'allergy' | 'obstetric' | 'weeks') => void }) {
+export type AskKey = 'contractions' | 'membraneRupture' | 'gravidaParity' | 'maturity' | 'anFollowup' | 'medicalHistory' | 'allergy'
+
+export function AskScene({ run, onAsk }: { run: NurseRun; onAsk: (key: AskKey) => void }) {
   const [line, setLine] = useState('Tap a question. She answers.')
-  function ask(key: 'liquorAsk' | 'allergy' | 'obstetric' | 'weeks', said: string) {
+  function ask(key: AskKey, said: string) {
     setLine(said)
     onAsk(key)
   }
-  const questions: { id: string; key: 'weeks' | 'obstetric' | 'allergy' | 'liquorAsk'; label: string; title: string; said: string; on: boolean }[] = [
-    { id: 'nurse-ask-weeks', key: 'weeks', label: 'Weeks', title: 'How many weeks', said: '39 weeks, her second pregnancy.', on: run.weeks },
-    { id: 'nurse-ask-obstetric', key: 'obstetric', label: 'This pregnancy', title: 'This pregnancy', said: 'One baby. No caesarean. No bleed.', on: run.obstetric },
-    { id: 'nurse-ask-allergy', key: 'allergy', label: 'Allergies', title: 'Allergies and medicines', said: 'No allergies and no medicines.', on: run.allergy },
-    { id: 'nurse-ask-liquor', key: 'liquorAsk', label: 'Waters', title: 'The waters', said: 'The waters are clear.', on: run.liquorAsk },
+  const questions: { id: string; key: AskKey; label: string; title: string; said: string; on: boolean }[] = [
+    { id: 'nurse-ask-contractions', key: 'contractions', label: 'Contractions', title: 'Contractions', said: '1 min strong contraction every 2 min.', on: run.contractions },
+    { id: 'nurse-ask-membrane', key: 'membraneRupture', label: 'Membrane Rupture', title: 'Membrane Rupture', said: 'Few mins ago with clear fluid.', on: run.membraneRupture },
+    { id: 'nurse-ask-gravida', key: 'gravidaParity', label: 'Gravida and parity', title: 'Gravida and parity', said: 'G2P1', on: run.gravidaParity },
+    { id: 'nurse-ask-maturity', key: 'maturity', label: 'Maturity', title: 'Maturity', said: '39 weeks', on: run.maturity },
+    { id: 'nurse-ask-antenatal', key: 'anFollowup', label: 'AN follow-up', title: 'AN follow-up', said: 'Regular and normal', on: run.anFollowup },
+    { id: 'nurse-ask-medical', key: 'medicalHistory', label: 'Medical History', title: 'Medical History', said: 'GPH', on: run.medicalHistory },
+    { id: 'nurse-ask-allergy', key: 'allergy', label: 'Allergy', title: 'Allergy', said: 'NKDA', on: run.allergy },
   ]
   return (
     <>
@@ -269,7 +274,7 @@ export function BirthScene({ run, onFlag }: { run: NurseRun; onFlag: (key: 'time
           { label: 'Shown: a girl', on: run.shown },
           { label: 'No birthmark', on: run.birthmark },
         ]}
-        note="Nurse Chiu delivers. You call it, look, and show the baby."
+        note="Ms Chiu delivers. You call it, look, and show the baby."
       />
     </>
   )

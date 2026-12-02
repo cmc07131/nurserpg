@@ -1,5 +1,5 @@
 /**
- * The A&E nurse's job at an imminent normal birth. Nurse Chiu conducts the birth.
+ * The A&E nurse's job at an imminent normal birth. Ms Chiu conducts the birth.
  * Facts from the department note on the A&E nurse's role. Practice, not a prescription.
  */
 
@@ -10,10 +10,13 @@ export type NurseRun = {
   perineum: boolean
   anus: boolean
   push: boolean
-  liquorAsk: boolean
+  contractions: boolean
+  membraneRupture: boolean
+  gravidaParity: boolean
+  maturity: boolean
+  anFollowup: boolean
+  medicalHistory: boolean
   allergy: boolean
-  obstetric: boolean
-  weeks: boolean
   ppe: boolean
   set: boolean
   pad: boolean
@@ -57,10 +60,13 @@ export type Flag =
   | 'perineum'
   | 'anus'
   | 'push'
-  | 'liquorAsk'
+  | 'contractions'
+  | 'membraneRupture'
+  | 'gravidaParity'
+  | 'maturity'
+  | 'anFollowup'
+  | 'medicalHistory'
   | 'allergy'
-  | 'obstetric'
-  | 'weeks'
   | 'ppe'
   | 'set'
   | 'pad'
@@ -99,10 +105,13 @@ export function freshNurse(): NurseRun {
     perineum: false,
     anus: false,
     push: false,
-    liquorAsk: false,
+    contractions: false,
+    membraneRupture: false,
+    gravidaParity: false,
+    maturity: false,
+    anFollowup: false,
+    medicalHistory: false,
     allergy: false,
-    obstetric: false,
-    weeks: false,
     ppe: false,
     set: false,
     pad: false,
@@ -239,36 +248,54 @@ export const DUTIES: readonly Duty[] = [
     key: 'ask',
     title: 'Ask',
     label: 'Rapid history',
-    range: 'Waters clear, no allergies or medicines, one baby, no previous caesarean or bleed, 39 weeks',
+    range: 'Contractions 1 min strong every 2 min, membranes ruptured a few minutes ago with clear fluid, G2P1, 39 weeks, AN follow-up regular and normal, GPH, NKDA',
     why: 'The short history is normal, so you prepare for a normal birth in A&E.',
     lede: 'Tap a question. She answers.',
     goals: [
       {
-        label: 'The waters',
-        ok: (r) => r.liquorAsk,
-        how: () => 'Tap Waters. She says the waters are clear.',
+        label: 'Contractions',
+        ok: (r) => r.contractions,
+        how: () => 'Tap Contractions. 1 min strong contraction every 2 min.',
       },
       {
-        label: 'Allergies and medicines',
+        label: 'Membrane Rupture',
+        ok: (r) => r.membraneRupture,
+        how: () => 'Tap Membrane Rupture. Few mins ago with clear fluid.',
+      },
+      {
+        label: 'Gravida and parity',
+        ok: (r) => r.gravidaParity,
+        how: () => 'Tap Gravida and parity. G2P1.',
+      },
+      {
+        label: 'Maturity',
+        ok: (r) => r.maturity,
+        how: () => 'Tap Maturity. 39 weeks.',
+      },
+      {
+        label: 'AN follow-up',
+        ok: (r) => r.anFollowup,
+        how: () => 'Tap AN follow-up. Regular and normal.',
+      },
+      {
+        label: 'Medical History',
+        ok: (r) => r.medicalHistory,
+        how: () => 'Tap Medical History. GPH.',
+      },
+      {
+        label: 'Allergy',
         ok: (r) => r.allergy,
-        how: () => 'Tap Allergies. No allergies and no medicines.',
-      },
-      {
-        label: 'This pregnancy',
-        ok: (r) => r.obstetric,
-        how: () => 'Tap This pregnancy. One baby, no caesarean, no bleed.',
-      },
-      {
-        label: 'How many weeks',
-        ok: (r) => r.weeks,
-        how: () => 'Tap Weeks. She is 39 weeks, in her second pregnancy.',
+        how: () => 'Tap Allergy. NKDA.',
       },
     ],
     value: (r) => said([
-      [r.liquorAsk, 'waters clear'],
-      [r.allergy, 'no allergies or medicines'],
-      [r.obstetric, 'one baby, no caesarean, no bleed'],
-      [r.weeks, '39 weeks'],
+      [r.contractions, '1 min strong every 2 min'],
+      [r.membraneRupture, 'ROM a few minutes ago, clear fluid'],
+      [r.gravidaParity, 'G2P1'],
+      [r.maturity, '39 weeks'],
+      [r.anFollowup, 'AN follow-up regular and normal'],
+      [r.medicalHistory, 'GPH'],
+      [r.allergy, 'NKDA'],
     ]),
   },
   {
@@ -276,7 +303,7 @@ export const DUTIES: readonly Duty[] = [
     title: 'Prepare',
     label: 'Room, trolley, mother',
     range: 'PPE, sterile delivery set, chlorhexidine and a maternity pad, syntometrine 1 ml on the trolley (not given), both bottles, the BBA/BOA form, an explanation, and verbal consent. No ATT injection',
-    why: 'Nurse Chiu can deliver only if the trolley and Mrs Lai are ready. Syntometrine waits until a second twin is excluded.',
+    why: 'Ms Chiu can deliver only if the trolley and Mrs Lai are ready. Syntometrine waits until a second twin is excluded.',
     lede: 'Dress, open the set, and ready her.',
     goals: [
       {
@@ -317,7 +344,7 @@ export const DUTIES: readonly Duty[] = [
       {
         label: 'Verbal consent if an episiotomy is needed',
         ok: (r) => r.consent,
-        how: () => 'Ask verbal consent for an episiotomy if Nurse Chiu needs one. You do not decide to cut.',
+        how: () => 'Ask verbal consent for an episiotomy if Ms Chiu needs one. You do not decide to cut.',
       },
     ],
     value: (r) => said([
@@ -336,8 +363,8 @@ export const DUTIES: readonly Duty[] = [
     title: 'Birth',
     label: 'At the birth',
     range: 'Time called, no cord around the neck, clear liquor, baby shown and the sex stated, no birthmark, clamp at least 2.5 cm from the umbilicus',
-    why: 'You record what you see. The clamp leaves a stump. Nurse Chiu conducts the birth.',
-    lede: 'Nurse Chiu delivers. You call it, show the baby, and clamp.',
+    why: 'You record what you see. The clamp leaves a stump. Ms Chiu conducts the birth.',
+    lede: 'Ms Chiu delivers. You call it, show the baby, and clamp.',
     goals: [
       {
         label: 'Time of birth called',

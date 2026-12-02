@@ -137,9 +137,6 @@ export function StepFrame<R>({ prefix, titles, stepper, goals, bar, check, child
         <div key={`${index}-${epoch}`} className="contents">
           {children}
           <NoteLine note={note} />
-          <NextButton onClick={() => next()} testId={`${prefix}-next`}>
-            {titles[index + 1] ?? 'Finish'}
-          </NextButton>
           <div ref={goalsRef}>
             <StepGoals prefix={prefix} goals={goals} review={review} onRedo={redo} onFix={() => setReview(false)} onAnyway={() => next(true)} next={titles[index + 1] ?? 'the check'} />
           </div>
@@ -151,6 +148,9 @@ export function StepFrame<R>({ prefix, titles, stepper, goals, bar, check, child
               ↺ REDO THIS STEP
             </button>
           </div>
+          <NextButton onClick={() => next()} testId={`${prefix}-next`}>
+            Next step: {titles[index + 1] ?? 'Finish'}
+          </NextButton>
         </div>
       )}
     </>

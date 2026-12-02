@@ -46,6 +46,18 @@ try {
   await click('nurse-sign-anus')
   await click('nurse-sign-push')
   await ctx.shot('01-look')
+  const nextLabel = async (want) => {
+    const text = (await page.getByTestId('nurse-next').innerText()).replace(/\s+/g, ' ').replace(/▶/g, '').trim()
+    if (text !== want) throw new Error(`next button should read "${want}", got "${text}"`)
+    const nextBox = await page.getByTestId('nurse-next').boundingBox()
+    const goalsBox = await page.getByTestId('nurse-goals').boundingBox()
+    const backBox = await page.getByTestId('nurse-back').boundingBox()
+    if (!nextBox || !goalsBox || !backBox) throw new Error('missing next/goals/back boxes')
+    if (!(nextBox.y > goalsBox.y + goalsBox.height - 1 && nextBox.y > backBox.y + backBox.height - 1)) {
+      throw new Error(`Next step should sit below the goals card and Back/Redo (next y=${nextBox.y}, goals bottom=${goalsBox.y + goalsBox.height}, back bottom=${backBox.y + backBox.height})`)
+    }
+  }
+  await nextLabel('Next step: Ask')
   await next()
   await ctx.shot('02-ask-open')
   // Ask findings are scored from the question chips, not picture hits.
@@ -55,11 +67,15 @@ try {
     if (tag !== 'BUTTON') throw new Error(`${id} should be a question button, not a picture hit (${tag})`)
     await btn.click()
   }
-  await askQuestion('nurse-ask-liquor')
+  await askQuestion('nurse-ask-contractions')
+  await askQuestion('nurse-ask-membrane')
+  await askQuestion('nurse-ask-gravida')
+  await askQuestion('nurse-ask-maturity')
+  await askQuestion('nurse-ask-antenatal')
+  await askQuestion('nurse-ask-medical')
   await askQuestion('nurse-ask-allergy')
-  await askQuestion('nurse-ask-obstetric')
-  await askQuestion('nurse-ask-weeks')
   await ctx.shot('02-ask')
+  await nextLabel('Next step: Prepare')
   await next()
   await click('nurse-ppe')
   await click('nurse-set')

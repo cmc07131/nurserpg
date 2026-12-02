@@ -4,7 +4,7 @@ import { StepFrame, useStepper } from '../bench/goals'
 import { CheckCard, benchMarks } from '../bench/kit'
 import type { BenchResult, PerformJob } from '../store'
 import { sfx } from '../sfx'
-import { AskScene, BirthScene, ClampPicture, DrugScene, HandoverScene, LookPicture, MotherScene, PrepareScene } from './art'
+import { AskScene, BirthScene, ClampPicture, DrugScene, HandoverScene, LookPicture, MotherScene, PrepareScene, type AskKey } from './art'
 import {
   DUTIES,
   MIN_CLAMP_CM,
@@ -20,7 +20,7 @@ import {
 import { NURSE_TITLES, nurseGoals } from './steps'
 
 /**
- * The A&E nurse at an imminent normal birth. Nurse Chiu delivers. You act on the pictures.
+ * The A&E nurse at an imminent normal birth. Ms Chiu delivers. You act on the pictures.
  */
 export function NurseProcedure({ job, coach, onDone }: { job: PerformJob; coach: boolean; onDone: (r: BenchResult) => void }) {
   const api = useBench(freshNurse, coach)
@@ -78,7 +78,23 @@ export function NurseProcedure({ job, coach, onDone }: { job: PerformJob; coach:
               }
             />
           )}
-          {duty?.key === 'ask' && <AskScene run={r} onAsk={(key) => act(key, key === 'liquorAsk' ? 'Waters are clear.' : key === 'allergy' ? 'No allergies.' : key === 'obstetric' ? 'One baby. No scar.' : '39 weeks.')} />}
+          {duty?.key === 'ask' && (
+            <AskScene
+              run={r}
+              onAsk={(key) => {
+                const said: Record<AskKey, string> = {
+                  contractions: '1 min strong contraction every 2 min.',
+                  membraneRupture: 'Few mins ago with clear fluid.',
+                  gravidaParity: 'G2P1',
+                  maturity: '39 weeks',
+                  anFollowup: 'Regular and normal',
+                  medicalHistory: 'GPH',
+                  allergy: 'NKDA',
+                }
+                act(key, said[key])
+              }}
+            />
+          )}
           {duty?.key === 'prepare' && (
             <PrepareScene
               run={r}

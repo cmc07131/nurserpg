@@ -97,6 +97,13 @@ function Body({
       <Win title="DOOR NOTE" onClose={onClose} className="sheet">
         <div className="sheet-scroll">
           <p className="sheet-text whitespace-pre-wrap">{pack.meta.stem}</p>
+          {pack.packId === 'og-delivery' && (
+            <img
+              src="/nurse/plates/room.jpg"
+              alt="A&E resuscitation room: midwife Ms Chiu with short hair, A&E nurse Ms Wong with long hair, Mrs Lai on the bed, and a male doctor in the backdrop."
+              className="stem-room"
+            />
+          )}
           <p className="sheet-meta">
             READ {pack.meta.readTimeSec ?? 60}s · CLOCK STARTS IN THE ROOM
           </p>
