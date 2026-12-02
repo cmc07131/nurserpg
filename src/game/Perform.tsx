@@ -12,6 +12,7 @@ import { IoProcedure } from './io/IoProcedure'
 import { PacingProcedure } from './pacing/PacingProcedure'
 import { useButtons } from './input'
 import { sfx } from './sfx'
+import { textStyleLabel, useSettings } from './settings'
 import type { BenchResult, PerformJob } from './store'
 
 type Pt = { x: number; y: number }
@@ -190,6 +191,8 @@ export function PerformStage({
 /** Procedure scenes open like a Gold battle: flash, wipe, then the bench with a title and a hint window. */
 function BattleFrame({ job, onCancel, children }: { job: PerformJob; onCancel: () => void; children: ReactNode }) {
   const [intro, setIntro] = useState(true)
+  const textStyle = useSettings((s) => s.textStyle)
+  const toggleTextStyle = useSettings((s) => s.toggleTextStyle)
   useEffect(() => {
     sfx.battle()
     const id = window.setTimeout(() => setIntro(false), 650)
@@ -207,6 +210,11 @@ function BattleFrame({ job, onCancel, children }: { job: PerformJob; onCancel: (
       <div className="win battle-head">
         <span className="battle-tag">{job.kind === 'exam' ? 'EXAMINATION' : 'PROCEDURE'}</span>
         <h2 className="win-title">{job.label}</h2>
+        {job.kind === 'nurse' && (
+          <button type="button" className="nurse-text-style" data-testid="perform-text-style" onClick={toggleTextStyle}>
+            Text: {textStyleLabel(textStyle)}
+          </button>
+        )}
         <button type="button" className="win-close" aria-label="Close" data-testid="perform-close" onClick={onCancel}>
           {job.kind === 'nurse' ? 'Close' : 'B✕'}
         </button>

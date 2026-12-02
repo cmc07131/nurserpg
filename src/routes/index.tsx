@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { ROLES, writeRole, type RoleId } from '~/game/delivery/roles'
 import { useButtons } from '~/game/input'
-import { useSettings } from '~/game/settings'
+import { textStyleLabel, useSettings } from '~/game/settings'
 import { sfx } from '~/game/sfx'
 import { Sprite } from '~/game/Sprite'
 import { NavItem, Win, useCursor } from '~/game/ui'
@@ -19,6 +19,8 @@ function TitlePage() {
   const menu = useRef<HTMLDivElement>(null)
   const sound = useSettings((s) => s.sound)
   const toggleSound = useSettings((s) => s.toggleSound)
+  const textStyle = useSettings((s) => s.textStyle)
+  const toggleTextStyle = useSettings((s) => s.toggleTextStyle)
 
   function start() {
     sfx.select()
@@ -65,6 +67,9 @@ function TitlePage() {
             ))}
             <NavItem testId="title-sound" onClick={toggleSound}>
               SOUND: {sound ? 'ON' : 'OFF'}
+            </NavItem>
+            <NavItem testId="title-text-style" onClick={toggleTextStyle}>
+              Text: {textStyleLabel(textStyle)}
             </NavItem>
           </Win>
         </div>

@@ -3,7 +3,7 @@ import { examinerClause, itemLabel } from '~/engine/judge'
 import type { Pack } from '~/engine/schema'
 import { removeCustomModel, saveCustomModel } from './positional/customModel'
 import type { AvatarId } from './positional/scene3d'
-import { speedLabel, useSettings } from './settings'
+import { speedLabel, textStyleLabel, useSettings } from './settings'
 import { NavItem, Win, useCursor } from './ui'
 
 type Page = 'root' | 'bag' | 'marks' | 'leave' | 'patient' | 'settings' | 'restart'
@@ -46,6 +46,8 @@ export function StartMenu({
   const sound = useSettings((s) => s.sound)
   const labels = useSettings((s) => s.labels)
   const toggleSound = useSettings((s) => s.toggleSound)
+  const textStyle = useSettings((s) => s.textStyle)
+  const toggleTextStyle = useSettings((s) => s.toggleTextStyle)
   const toggleLabels = useSettings((s) => s.toggleLabels)
   const patientLang = useSettings((s) => s.patientLang)
   const toggleLang = useSettings((s) => s.toggleLang)
@@ -179,6 +181,7 @@ export function StartMenu({
         {page === 'settings' && (
           <Win title="SETTINGS" className="menu-col w-[220px] max-w-full">
             <NavItem testId="menu-sound" onClick={toggleSound}>SOUND: {sound ? 'ON' : 'OFF'}</NavItem>
+            <NavItem testId="menu-text-style" onClick={toggleTextStyle}>Text: {textStyleLabel(textStyle)}</NavItem>
             {pack.events?.some((e) => e.level) && (
               <NavItem testId="menu-difficulty" onClick={toggleDifficulty}>
                 DIFFICULTY: {difficulty === 'hard' ? 'HARD' : 'NORMAL'}

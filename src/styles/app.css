@@ -3610,8 +3610,9 @@ button {
   background: #d8f0e4;
 }
 
-/* Catch any leftover Game Boy type inside the nurse bench. */
-.nurse-bench {
+/* Catch leftover pixel type only in Studio mode. Pixel mode needs the real face. */
+html[data-text-style='studio'] .nurse-bench,
+html[data-text-style='studio'] .nurse-perform {
   --font-pixel: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -3702,8 +3703,6 @@ button {
 
 /* Nurse perform shell (briefing banner, close, frame). Doctor and midwife keep .battle / .win. */
 .nurse-perform {
-  --font-pixel: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
-  font-family: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
   color: #1c1917;
   background:
     radial-gradient(1200px 600px at 50% -10%, #fffaf3 0%, transparent 60%),
@@ -3786,4 +3785,263 @@ button {
 .nurse-perform .win-close:focus-visible {
   border-color: #a8a29e;
   background: #fafaf9;
+}
+
+
+/* In-journey typography toggle: a quiet pill in the nurse bar and procedure header. */
+.nurse-bench .nurse-text-style,
+.nurse-perform .nurse-text-style {
+  justify-self: center;
+  margin: 0;
+  padding: 4px 10px;
+  min-height: 0;
+  width: auto;
+  border: 1px solid #d6d3d1;
+  border-radius: 999px;
+  background: #fff;
+  color: #57534e;
+  box-shadow: none;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
+  line-height: 1.3;
+}
+
+.nurse-bench .nurse-text-style:hover,
+.nurse-bench .nurse-text-style:focus-visible,
+.nurse-perform .nurse-text-style:hover,
+.nurse-perform .nurse-text-style:focus-visible {
+  border-color: #a8a29e;
+  background: #fafaf9;
+}
+
+/* ------------------------------------------------------------ Pixel typography (default)
+   Original Press Start face, sized to sit cleanly in the current studio cards and buttons.
+   Studio typography (the Source faces already on .nurse-bench) applies only when chosen. */
+html:not([data-text-style='studio']) .nurse-bench,
+html:not([data-text-style='studio']) .nurse-perform {
+  font-family: var(--font-pixel);
+}
+
+html:not([data-text-style='studio']) .nurse-bench .io-lede,
+html:not([data-text-style='studio']) .nurse-bench .nurse-say,
+html:not([data-text-style='studio']) .nurse-quote {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.85;
+  letter-spacing: 0;
+}
+
+html:not([data-text-style='studio']) .nurse-bench .nurse-legend li,
+html:not([data-text-style='studio']) .nurse-ask-q,
+html:not([data-text-style='studio']) .nurse-bench .nurse-legend li .nurse-hint-chip {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.6;
+}
+
+html:not([data-text-style='studio']) .nurse-bench .io-note,
+html:not([data-text-style='studio']) .nurse-bench .io-small {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  font-weight: 400;
+  line-height: 1.8;
+  letter-spacing: 0;
+}
+
+html:not([data-text-style='studio']) .nurse-bench .cvc-goals-head,
+html:not([data-text-style='studio']) .nurse-bench .io-steps b,
+html:not([data-text-style='studio']) .nurse-bench .hare-bar {
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
+html:not([data-text-style='studio']) .nurse-bench .hare-rows,
+html:not([data-text-style='studio']) .nurse-bench .hare-rows b,
+html:not([data-text-style='studio']) .nurse-bench .hare-rows li {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.7;
+}
+
+html:not([data-text-style='studio']) .nurse-bench .hare-rows small {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  line-height: 1.7;
+}
+
+html:not([data-text-style='studio']) .nurse-bench .tap,
+html:not([data-text-style='studio']) .nurse-bench button.tap,
+html:not([data-text-style='studio']) .nurse-bench .tap.io-mini,
+html:not([data-text-style='studio']) .nurse-bench .tap.io-next,
+html:not([data-text-style='studio']) .nurse-bench .vent-check-btns .tap.io-next {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.7;
+}
+
+html:not([data-text-style='studio']) .nurse-bench .tap.io-next,
+html:not([data-text-style='studio']) .nurse-bench .vent-check-btns .tap.io-next {
+  font-size: 9px;
+}
+
+html:not([data-text-style='studio']) .nurse-bench .vent-check,
+html:not([data-text-style='studio']) .nurse-bench .vent-check-head {
+  font-family: var(--font-pixel);
+}
+
+html:not([data-text-style='studio']) .nurse-bench .vent-check-head {
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+html:not([data-text-style='studio']) .nurse-bench .nurse-text-style,
+html:not([data-text-style='studio']) .nurse-perform .nurse-text-style {
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.6;
+}
+
+html:not([data-text-style='studio']) .nurse-perform,
+html:not([data-text-style='studio']) .nurse-perform .win.battle-head,
+html:not([data-text-style='studio']) .nurse-perform .win-close {
+  font-family: var(--font-pixel);
+}
+
+html:not([data-text-style='studio']) .nurse-perform .battle-head .win-title,
+html:not([data-text-style='studio']) .nurse-perform .win.battle-hint {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  font-weight: 400;
+  line-height: 1.85;
+  letter-spacing: 0;
+}
+
+html:not([data-text-style='studio']) .nurse-perform .battle-tag,
+html:not([data-text-style='studio']) .nurse-perform .win-close {
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+html[data-text-style='studio'] .nurse-perform {
+  font-family: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+}
+
+@media (max-width: 420px) {
+  html:not([data-text-style='studio']) .nurse-bench .io-lede,
+  html:not([data-text-style='studio']) .nurse-bench .nurse-say,
+  html:not([data-text-style='studio']) .nurse-quote,
+  html:not([data-text-style='studio']) .nurse-perform .win.battle-hint,
+  html:not([data-text-style='studio']) .nurse-perform .battle-head .win-title {
+    font-size: 8px;
+  }
+}
+
+/* ------------------------------------------------------------ Studio typography for the rest of the app
+   Title, door note, menus, debrief. Pixel remains the default for these surfaces. */
+html[data-text-style='studio'] body {
+  font-family: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+}
+
+html[data-text-style='studio'] .title-logo {
+  font-family: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+  font-size: 3rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  text-shadow: 2px 3px 0 #a86010;
+}
+
+html[data-text-style='studio'] .title-sub,
+html[data-text-style='studio'] .press-start,
+html[data-text-style='studio'] .title-foot {
+  font-family: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+html[data-text-style='studio'] .title-sub {
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+html[data-text-style='studio'] .press-start {
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+html[data-text-style='studio'] .title-foot {
+  font-size: 0.72rem;
+  line-height: 1.6;
+}
+
+html[data-text-style='studio'] .win,
+html[data-text-style='studio'] .win-title,
+html[data-text-style='studio'] .win-close,
+html[data-text-style='studio'] .nav-item,
+html[data-text-style='studio'] .sheet-meta,
+html[data-text-style='studio'] .sheet-prompt {
+  font-family: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+}
+
+html[data-text-style='studio'] .win {
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+html[data-text-style='studio'] .win-title {
+  font-family: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+  font-size: 1.05rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+html[data-text-style='studio'] .nav-item {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+html[data-text-style='studio'] .nav-need {
+  font-family: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+html[data-text-style='studio'] .sheet-text,
+html[data-text-style='studio'] .sheet-prompt {
+  font-family: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+html[data-text-style='studio'] .sheet-meta {
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+html[data-text-style='studio'] .win-close {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+html[data-text-style='studio'] .bezel-label,
+html[data-text-style='studio'] .font-pixel {
+  font-family: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
 }

@@ -21,6 +21,7 @@ export const Route = createRootRoute({
 })
 
 function RootComponent() {
+  const textStyle = useSettings((s) => s.textStyle)
   useEffect(() => {
     installKeyboard()
     useSettings.getState().load()
@@ -42,7 +43,7 @@ function RootComponent() {
     }
   }, [])
   return (
-    <html lang="en">
+    <html lang="en" data-text-style={textStyle}>
       <head>
         <HeadContent />
       </head>

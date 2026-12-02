@@ -1,9 +1,10 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useBench } from '../bench/core'
 import { StepFrame, useStepper } from '../bench/goals'
 import { CheckCard, benchMarks } from '../bench/kit'
 import type { BenchResult, PerformJob } from '../store'
 import { sfx } from '../sfx'
+import { textStyleLabel, useSettings } from '../settings'
 import { AskScene, BirthScene, ClampPicture, DrugScene, HandoverScene, LookPicture, MotherScene, PrepareScene, type AskKey } from './art'
 import {
   DUTIES,
@@ -28,6 +29,12 @@ export function NurseProcedure({ job, coach, onDone }: { job: PerformJob; coach:
   const stepper = useStepper(api, NURSE_TITLES, nurseGoals, body)
   const done = useRef(false)
   const r = api.run
+  const textStyle = useSettings((s) => s.textStyle)
+  const toggleTextStyle = useSettings((s) => s.toggleTextStyle)
+  const loadSettings = useSettings((s) => s.load)
+  useEffect(() => {
+    loadSettings()
+  }, [loadSettings])
   function finish() {
     if (done.current) return
     done.current = true
@@ -60,7 +67,9 @@ export function NurseProcedure({ job, coach, onDone }: { job: PerformJob; coach:
           bar={
             <>
               <span>{'A&E NURSE'}</span>
-              <span />
+              <button type="button" className="nurse-text-style" data-testid="nurse-text-style" onClick={toggleTextStyle}>
+                Text: {textStyleLabel(textStyle)}
+              </button>
               <span>{r.clampCm === null ? 'MRS LAI' : `CLAMP ${r.clampCm.toFixed(1)} CM`}</span>
             </>
           }
