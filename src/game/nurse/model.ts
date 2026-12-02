@@ -214,7 +214,7 @@ export const DUTIES: readonly Duty[] = [
     label: 'Imminent signs',
     range: 'Crowning, vulval gapping with a bulging perineum, anus pouting, and an involuntary urge to push',
     why: 'Those are the signs you can see or hear. Full dilatation is not your examination, and you do not conduct the birth.',
-    lede: 'You are an AED nurse assessing a pregnant woman at triage. She says, ‘I have to push!’ Her perineum is exposed for assessment. Look closely at the picture. What sign suggests that birth is imminent?',
+    lede: 'You are an A&E nurse assessing a pregnant woman in the A&E resuscitation room. She says, ‘I have to push!’ Her perineum is exposed for assessment. Look closely at the picture. What sign suggests that birth is imminent?',
     goals: [
       {
         label: 'Crowning',
@@ -303,48 +303,48 @@ export const DUTIES: readonly Duty[] = [
     title: 'Prepare',
     label: 'Room, trolley, mother',
     range: 'PPE, sterile delivery set, chlorhexidine and a maternity pad, syntometrine 1 ml on the trolley (not given), both bottles, the BBA/BOA form, an explanation, and verbal consent. No ATT injection',
-    why: 'Ms Chiu can deliver only if the trolley and Mrs Lai are ready. Syntometrine waits until a second twin is excluded.',
-    lede: 'Dress, open the set, and ready her.',
+    why: 'Midwife Ms Chiu can deliver only if the trolley and Mrs Lai are ready. Syntometrine waits until a second twin is excluded.',
+    lede: 'Tap the nurse for PPE. Tap Mrs Lai to explain, stay, and ask consent. Tap the trolley for the set, the pad, syntometrine, the bottles, and the form.',
     goals: [
       {
         label: 'PPE on',
         ok: (r) => r.ppe,
-        how: () => 'Wash, then put on a waterproof gown, eye protection, and sterile gloves.',
+        how: () => 'Tap the nurse. Wash, then put on a waterproof gown, eye protection, and sterile gloves.',
       },
       {
         label: 'Sterile delivery set',
         ok: (r) => r.set,
-        how: () => 'Open the sterile delivery set: two straight artery forceps, cord scissors, and two cord clamps.',
+        how: () => 'Tap the trolley. Open the sterile delivery set: two straight artery forceps, cord scissors, and two cord clamps.',
       },
       {
         label: 'Chlorhexidine and a maternity pad',
         ok: (r) => r.pad,
-        how: () => 'Put chlorhexidine 0.05% out, and lay a maternity pad against the anus.',
+        how: () => 'Tap the trolley. Put chlorhexidine 0.05% out, and lay a maternity pad against the anus.',
       },
       {
         label: 'Syntometrine 1 ml on the trolley, not given',
         ok: (r) => r.drugOut,
-        how: () => 'Put a syntometrine 1 ml ampoule on the trolley. Do not give it yet. There is no ATT injection.',
+        how: () => 'Tap the trolley. Put a syntometrine 1 ml ampoule on the trolley. Do not give it yet. There is no ATT injection.',
       },
       {
         label: 'EDTA for G6PD and a clotted bottle for TSH',
         ok: (r) => r.bottles,
-        how: () => 'Set out an EDTA bottle for G6PD and a clotted bottle for TSH. You label them after the birth.',
+        how: () => 'Tap the trolley. Set out an EDTA bottle for G6PD and a clotted bottle for TSH. You label them after the birth.',
       },
       {
         label: 'BBA/BOA form',
         ok: (r) => r.form,
-        how: () => 'Get the BBA/BOA form out. A birth in A&E is written on it.',
+        how: () => 'Tap the trolley. Get the BBA/BOA form out. A birth in A&E is written on it.',
       },
       {
         label: 'Told her the birth is here, and stayed',
         ok: (r) => r.explain,
-        how: () => 'Tell her the birth will happen here in A&E, and stay with her.',
+        how: () => 'Tap Mrs Lai. Tell her the birth will happen here in A&E, and stay with her.',
       },
       {
         label: 'Verbal consent if an episiotomy is needed',
         ok: (r) => r.consent,
-        how: () => 'Ask verbal consent for an episiotomy if Ms Chiu needs one. You do not decide to cut.',
+        how: () => 'Tap Mrs Lai. Ask verbal consent for an episiotomy if Midwife Ms Chiu needs one. You do not decide to cut.',
       },
     ],
     value: (r) => said([
@@ -363,8 +363,8 @@ export const DUTIES: readonly Duty[] = [
     title: 'Birth',
     label: 'At the birth',
     range: 'Time called, no cord around the neck, clear liquor, baby shown and the sex stated, no birthmark, clamp at least 2.5 cm from the umbilicus',
-    why: 'You record what you see. The clamp leaves a stump. Ms Chiu conducts the birth.',
-    lede: 'Ms Chiu delivers. You call it, show the baby, and clamp.',
+    why: 'You record what you see. The clamp leaves a stump. Midwife Ms Chiu conducts the birth.',
+    lede: 'Midwife Ms Chiu delivers. You call it, show the baby, and clamp.',
     goals: [
       {
         label: 'Time of birth called',

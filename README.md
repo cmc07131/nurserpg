@@ -1,12 +1,12 @@
 # Nurse RPG
 
-A short role-play of one uncomplicated birth. You choose who you are. Doctor and midwife conduct the birth. The AED nurse does her own job beside that birth.
+A short role-play of one uncomplicated birth. You choose who you are. Doctor and midwife conduct the birth. The A&E nurse does her own job beside that birth.
 
 ## Roles
 
-- **Doctor.** You conduct the delivery. Nurse Chiu, the midwife, is with you.
-- **Midwife.** You conduct the delivery. Nurse Wong, the AED nurse, is with you.
-- **AED nurse.** You learn and do her job: recognise an imminent birth, ask the rapid history, prepare, assist at the birth, give syntometrine after you have felt there is no second twin, and hand over. Nurse Chiu conducts the birth. You do not.
+- **Doctor.** You conduct the delivery. Midwife Ms Chiu is with you.
+- **Midwife.** You conduct the delivery. A&E nurse Ms Wong is with you.
+- **A&E nurse.** You learn and do her job: recognise an imminent birth, ask the rapid history, prepare, assist at the birth, give syntometrine after you have felt there is no second twin, and hand over. Midwife Ms Chiu conducts the birth. You do not.
 
 Doctor and midwife still conduct the birth. The benches use the same controls: labelled buttons, and pictures you tap. There is no complication and no quiz.
 

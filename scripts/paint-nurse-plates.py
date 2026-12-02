@@ -313,6 +313,7 @@ def add_side_gloves(base: np.ndarray, m: Mats) -> np.ndarray:
 
 
 def paint_newborn(w=860, h=540, pose: str = "lie") -> Image.Image:
+    """Retired. Do not use for birth plates; the procedural figure looked unlike a real baby."""
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     # Scale: 7.8 px/cm. Head height 12.5 cm = 97.5 px. Flexed visible ~ head/0.33 ≈ 295 px.
     if pose == "lie":
@@ -572,6 +573,7 @@ def paint_placenta(m: Mats) -> Image.Image:
 
 
 def composite_birth(m: Mats, look: np.ndarray, baby_lie: Image.Image, baby_show: Image.Image, baby_skin: Image.Image) -> None:
+    """Retired. Do not overwrite the painted birth plates with this composite."""
     ask = load("ask.jpg")
     palpate = load("drug-palpate.jpg")
 
@@ -615,24 +617,13 @@ def main() -> None:
     look = finish(look, m.skin_grain)
     to_img(look).save(OUT / "look.jpg", quality=92)
 
-    print("liquor…")
-    liquor = finish(paint_look(m, "liquor"), m.skin_grain)
-    to_img(liquor).save(OUT / "birth-liquor.jpg", quality=92)
+    # Birth plates (time, baby/neck, liquor, show, skin) are painted illustrations
+    # in public/nurse/plates/. Do not regenerate them with paint_newborn or
+    # composite_birth: those made a procedural figure that did not look like a baby.
 
     print("separation…")
     sep = finish(paint_look(m, "separation"), m.skin_grain)
     to_img(sep).save(OUT / "separation.jpg", quality=92)
-
-    print("newborn…")
-    baby_lie = paint_newborn(pose="lie")
-    baby_show = paint_newborn(pose="show")
-    baby_skin = paint_newborn(pose="skin")
-    baby_lie.save(OUT / "baby-lie.png")
-    baby_show.save(OUT / "baby-show.png")
-    baby_skin.save(OUT / "baby-skin.png")
-
-    print("birth…")
-    composite_birth(m, look, baby_lie, baby_show, baby_skin)
 
     print("clamp…")
     paint_clamp(m).save(OUT / "clamp.jpg", quality=92)

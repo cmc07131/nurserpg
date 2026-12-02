@@ -20,7 +20,7 @@ import {
 import { NURSE_TITLES, nurseGoals } from './steps'
 
 /**
- * The A&E nurse at an imminent normal birth. Ms Chiu delivers. You act on the pictures.
+ * The A&E nurse at an imminent normal birth. Midwife Ms Chiu delivers. You act on the pictures.
  */
 export function NurseProcedure({ job, coach, onDone }: { job: PerformJob; coach: boolean; onDone: (r: BenchResult) => void }) {
   const api = useBench(freshNurse, coach)
@@ -59,7 +59,7 @@ export function NurseProcedure({ job, coach, onDone }: { job: PerformJob; coach:
           note={api.note}
           bar={
             <>
-              <span>AED NURSE</span>
+              <span>{'A&E NURSE'}</span>
               <span />
               <span>{r.clampCm === null ? 'MRS LAI' : `CLAMP ${r.clampCm.toFixed(1)} CM`}</span>
             </>

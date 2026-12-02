@@ -139,17 +139,44 @@ test('the look opening does not name the sign', () => {
   const look = DUTIES.find((duty) => duty.key === 'look')
   assert.equal(
     look?.lede,
-    'You are an AED nurse assessing a pregnant woman at triage. She says, ‘I have to push!’ Her perineum is exposed for assessment. Look closely at the picture. What sign suggests that birth is imminent?',
+    'You are an A&E nurse assessing a pregnant woman in the A&E resuscitation room. She says, ‘I have to push!’ Her perineum is exposed for assessment. Look closely at the picture. What sign suggests that birth is imminent?',
   )
   assert.equal(/crown/i.test(look?.lede ?? ''), false)
-  assert.match(ROLES.nurse.stem, /The head is crowning/)
+  assert.equal(/crown/i.test(ROLES.nurse.stem), false)
+  assert.match(ROLES.nurse.stem, /A&E resuscitation room/)
   assert.match(ROLES.nurse.stem, /You are an A&E nurse/)
-  assert.match(ROLES.nurse.stem, /Ms Chiu/)
+  assert.match(ROLES.nurse.stem, /Midwife Ms Chiu/)
   assert.match(ROLES.doctor.stem, /crowning/)
   assert.match(ROLES.midwife.stem, /crowning/)
-  assert.match(ROLES.midwife.stem, /assistance by an AED nurse, Ms Wong/)
+  assert.match(ROLES.midwife.stem, /assistance by an A&E nurse, Ms Wong/)
   assert.equal(ROLES.nurse.blurb, 'You assist the birth')
   assert.equal(ROLES.midwife.blurb, 'You conduct the birth')
+})
+
+test('prepare tells the player where to tap and keeps eight goals', () => {
+  const prepare = DUTIES.find((duty) => duty.key === 'prepare')
+  assert.equal(prepare?.goals.length, 8)
+  assert.equal(
+    prepare?.lede,
+    'Tap the nurse for PPE. Tap Mrs Lai to explain, stay, and ask consent. Tap the trolley for the set, the pad, syntometrine, the bottles, and the form.',
+  )
+  const hows = Object.fromEntries((prepare?.goals ?? []).map((goal) => [goal.label, goal.how(freshNurse())]))
+  assert.match(hows['PPE on'] ?? '', /Tap the nurse/)
+  assert.match(hows['PPE on'] ?? '', /waterproof gown/)
+  assert.match(hows['Sterile delivery set'] ?? '', /Tap the trolley/)
+  assert.match(hows['Chlorhexidine and a maternity pad'] ?? '', /Tap the trolley/)
+  assert.match(hows['Syntometrine 1 ml on the trolley, not given'] ?? '', /Tap the trolley/)
+  assert.match(hows['EDTA for G6PD and a clotted bottle for TSH'] ?? '', /Tap the trolley/)
+  assert.match(hows['BBA/BOA form'] ?? '', /Tap the trolley/)
+  assert.match(hows['Told her the birth is here, and stayed'] ?? '', /Tap Mrs Lai/)
+  assert.match(hows['Verbal consent if an episiotomy is needed'] ?? '', /Tap Mrs Lai/)
+  assert.match(hows['Verbal consent if an episiotomy is needed'] ?? '', /Midwife Ms Chiu/)
+})
+
+test('birth copy names Midwife Ms Chiu', () => {
+  const birth = DUTIES.find((duty) => duty.key === 'birth')
+  assert.match(birth?.lede ?? '', /Midwife Ms Chiu delivers/)
+  assert.match(birth?.why ?? '', /Midwife Ms Chiu conducts the birth/)
 })
 
 test('a run with one separation sign fails the mother row', () => {

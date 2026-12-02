@@ -3544,6 +3544,24 @@ button {
   margin-top: 10px;
 }
 
+.nurse-bench .nurse-legend li .nurse-hint-chip {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.nurse-bench .nurse-legend li:has(.nurse-hint-chip):hover,
+.nurse-bench .nurse-legend li:has(.nurse-hint-chip):focus-within {
+  border-color: #1d6b45;
+  background: #f3faf6;
+}
+
 @media (max-width: 420px) {
   .nurse-bench .io-lede {
     font-size: 1.05rem;

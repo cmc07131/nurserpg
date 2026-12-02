@@ -1,6 +1,6 @@
 import type { Pack } from '~/engine/schema'
 
-/** Who you are in the room. Doctor and midwife conduct the birth. The AED nurse does her own job. */
+/** Who you are in the room. Doctor and midwife conduct the birth. The A&E nurse does her own job. */
 export type RoleId = 'doctor' | 'midwife' | 'nurse'
 
 export type RoleBrief = {
@@ -36,7 +36,7 @@ export const ROLES: Record<RoleId, RoleBrief> = {
     short: 'Midwife',
     blurb: 'You conduct the birth',
     partner: 'Ms Wong',
-    stem: 'A&E resuscitation room.\nMrs Lai, 29, is at 39 weeks in her second pregnancy. The pregnancy has been normal. The head is crowning.\n\nYou are a midwife with assistance by an AED nurse, Ms Wong. You are assigned to handle the mother in this imminent delivery.',
+    stem: 'A&E resuscitation room.\nMrs Lai, 29, is at 39 weeks in her second pregnancy. The pregnancy has been normal. The head is crowning.\n\nYou are a midwife with assistance by an A&E nurse, Ms Wong. You are assigned to handle the mother in this imminent delivery.',
     prepHint: 'Ask Ms Wong: neonatal nurse, the pack, warmth, oxytocin 10 IU drawn up and labelled.',
     prep: [
       'Ms Wong, call the neonatal nurse and stay with Mrs Lai',
@@ -50,7 +50,7 @@ export const ROLES: Record<RoleId, RoleBrief> = {
     short: 'A&E nurse',
     blurb: 'You assist the birth',
     partner: 'Ms Chiu',
-    stem: 'A&E resuscitation room.\nMrs Lai, 29, is at 39 weeks in her second pregnancy. The pregnancy has been normal. The head is crowning.\n\nYou are an A&E nurse. You are assigned to help midwife, Ms Chiu, to handle this imminent delivery.',
+    stem: 'A&E resuscitation room.\nMrs Lai, 29, is at 39 weeks in her second pregnancy. The pregnancy has been normal.\n\nYou are an A&E nurse. You are assigned to help Midwife Ms Chiu to handle this imminent delivery.',
     prepHint: 'Nursing management: call both nurses, set out the pack, warmth, oxytocin drawn up and labelled.',
     prep: [
       'Call Ms Chiu and the neonatal nurse: one for Mrs Lai, one for the baby',
