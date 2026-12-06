@@ -3665,6 +3665,288 @@ html[data-text-style='studio'] .nurse-perform {
   margin-top: 10px;
 }
 
+.nurse-drag {
+  display: grid;
+  gap: 14px;
+  max-width: 42rem;
+  margin: 12px auto 0;
+}
+
+.nurse-drag-slots,
+.nurse-drag-bank {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nurse-drag-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  border: 1px dashed #a8a29e;
+  border-radius: 12px;
+  padding: 6px 8px;
+  background: #fafaf9;
+}
+
+.nurse-drag-slot[data-over] {
+  border-color: #1d6b45;
+  background: #f3faf6;
+}
+
+.nurse-drag-slot > b {
+  width: 3.4rem;
+  flex: none;
+}
+
+.nurse-drag-empty {
+  color: #78716c;
+  padding: 0 8px;
+}
+
+.nurse-drag-card {
+  flex: 1;
+  width: 100%;
+  border-radius: 12px;
+  text-align: left;
+  touch-action: none;
+  cursor: grab;
+}
+
+.nurse-drag-card[data-dragging] {
+  opacity: 0.35;
+}
+
+.nurse-drag-ghost {
+  position: fixed;
+  z-index: 80;
+  margin: 0;
+  pointer-events: none;
+  cursor: grabbing;
+}
+
+.nurse-sim {
+  max-width: 42rem;
+  margin: 0 auto;
+}
+
+.nurse-ctg {
+  border-radius: 14px;
+  overflow: hidden;
+  background: #102018;
+  color: #d7ffe6;
+  box-shadow: 0 8px 24px rgba(28, 25, 23, 0.12);
+}
+
+.nurse-ctg canvas {
+  display: block;
+  width: 100%;
+  height: 168px;
+}
+
+.nurse-ctg-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 12px 10px;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+
+.nurse-ctg-bar i {
+  font-style: normal;
+  opacity: 0.7;
+  margin-right: 6px;
+}
+
+.nurse-coach {
+  display: block;
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  border: 1px solid #d6d3d1;
+  border-radius: 12px;
+  background: #fff;
+  color: #1c1917;
+  font-family: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nurse-coach[data-live] {
+  border-color: #1d6b45;
+  box-shadow: inset 3px 0 0 #1d6b45;
+}
+
+.nurse-coach[data-on] {
+  background: #e8f6ee;
+  border-color: #1d6b45;
+  color: #145c3a;
+}
+
+.nurse-hit {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.75);
+  color: #1c1917;
+  font: inherit;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.nurse-hit[data-on] {
+  background: rgba(29, 107, 69, 0.28);
+  box-shadow: inset 0 0 0 3px #1d6b45;
+}
+
+.nurse-hit.nurse-drop,
+.nurse-weigh {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.nurse-hit.nurse-drop[data-on] {
+  background: rgba(232, 246, 238, 0.34);
+}
+
+.nurse-objects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.nurse-object {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-width: 7.2rem;
+  min-height: 64px;
+  padding: 8px 10px;
+  border: 1px solid #a8a29e;
+  border-radius: 12px;
+  background: #fff;
+  color: #1c1917;
+  text-align: left;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.nurse-object b,
+.nurse-birth-clock b,
+.nurse-scale b {
+  font-weight: 700;
+}
+
+.nurse-object small,
+.nurse-scale span,
+.nurse-birth-clock i {
+  color: #57534e;
+  font-style: normal;
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+.nurse-object[data-on],
+.nurse-drop[data-on] {
+  background: #e8f6ee;
+  border-color: #1d6b45;
+  color: #145c3a;
+}
+
+.nurse-drop {
+  cursor: default;
+}
+
+.nurse-bottles {
+  width: 100%;
+}
+
+.nurse-scale {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  border: 2px solid #44403c;
+  border-radius: 12px;
+  background: #f5f5f4;
+}
+
+.nurse-scale b {
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.nurse-birth-clock {
+  position: absolute;
+  z-index: 2;
+  left: 8px;
+  bottom: 8px;
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(16, 32, 24, 0.88);
+  color: #d7ffe6;
+  pointer-events: none;
+}
+
+.nurse-birth-clock i {
+  display: block;
+  color: #d7ffe6;
+  letter-spacing: 0.06em;
+}
+
+.nurse-birth-clock b {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.15rem;
+}
+
+.nurse-readout {
+  position: absolute;
+  z-index: 2;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 252, 248, 0.94);
+  color: #145c3a;
+  font-family: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+  pointer-events: none;
+}
+
+.nurse-kicker {
+  margin: 8px 0 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #57534e;
+}
+
 .nurse-bench .nurse-legend li .nurse-hint-chip {
   display: inline;
   margin: 0;
@@ -3842,6 +4124,24 @@ html:not([data-text-style='studio']) .nurse-bench .nurse-legend li .nurse-hint-c
   font-weight: 400;
   letter-spacing: 0;
   line-height: 1.6;
+}
+
+html:not([data-text-style='studio']) .nurse-bench .nurse-drag-card,
+html:not([data-text-style='studio']) .nurse-bench .nurse-drag-slot,
+html:not([data-text-style='studio']) .nurse-bench .nurse-drag-empty,
+html:not([data-text-style='studio']) .nurse-bench .nurse-coach,
+html:not([data-text-style='studio']) .nurse-bench .nurse-object,
+html:not([data-text-style='studio']) .nurse-bench .nurse-readout,
+html:not([data-text-style='studio']) .nurse-bench .nurse-ctg-bar,
+html:not([data-text-style='studio']) .nurse-bench .nurse-scale,
+html:not([data-text-style='studio']) .nurse-bench .nurse-kicker,
+html:not([data-text-style='studio']) .nurse-bench .nurse-hit.nurse-drop,
+html:not([data-text-style='studio']) .nurse-bench .nurse-weigh {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.7;
 }
 
 html:not([data-text-style='studio']) .nurse-bench .io-note,

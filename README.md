@@ -8,7 +8,7 @@ A short role-play of one uncomplicated birth. You choose who you are. The doctor
 - **Midwife.** You conduct this imminent delivery. You control the head, feel for a nuchal cord, deliver the shoulders and the trunk, clamp and cut, then deliver the placenta and hand care to Nurse Wong. You do not play the doctor's delivery bench.
 - **A&E nurse.** You assist Midwife Ms Chiu. You take the history, spot the signs, and make two decisions in the scene, how you start and which position. Those are not a scored viva. Then you set up, coach the push, care for the newborn, give syntometrine after you have felt the abdomen, and finish with the mother.
 
-The benches use labelled buttons, and pictures you tap. There is no complication.
+You work on the pictures. The nurse coaches a running contraction trace, drags the sterile field and the cord blood, and uses the tools on the baby, the abdomen, the placenta, and the mother. There is no complication.
 
 ## Run
 

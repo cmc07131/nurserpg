@@ -29,6 +29,8 @@ export type Station = {
   why: string
   /** Order stations only. This item is completed by placeClamp, not by advance. */
   clampItemId?: string
+  /** Order station played by dragging each step into its numbered place. */
+  drag?: boolean
 }
 
 export type StationRun = {
@@ -40,6 +42,8 @@ export type StationRun = {
   picked: Record<string, string>
   /** Centimetres of the midwife's first clamp. Null until she taps the cord. */
   clampCm: number | null
+  /** Drag-order station key -> item id in each numbered place. Null is an empty place. */
+  slots: Record<string, (string | null)[]>
 }
 
 /** The cord picture. 20 user units are 1 cm. The 2.5 cm line is where a clamp may start. */
@@ -56,7 +60,7 @@ export function cmAt(x: number, y: number): number | null {
 }
 
 export function freshRun(): StationRun {
-  return { done: {}, bad: {}, picked: {}, clampCm: null }
+  return { done: {}, bad: {}, picked: {}, clampCm: null, slots: {} }
 }
 
 function itemOf(station: Station, itemId: string) {
@@ -82,8 +86,29 @@ export function choose(run: StationRun, station: Station, itemId: string): Parti
   return { picked, bad: { ...run.bad, [station.key]: true } }
 }
 
+/**
+ * Drop the steps into numbered places. A step counts only in its own place.
+ * A wrong arrangement can be dragged again. It does not stick.
+ */
+export function arrange(run: StationRun, station: Station, placed: (string | null)[]): Partial<StationRun> | null {
+  if (!station.drag || station.kind !== 'order' || placed.length !== station.items.length) return null
+  const ids = new Set(station.items.map((item) => item.id))
+  const seen = new Set<string>()
+  for (const id of placed) {
+    if (id === null) continue
+    if (!ids.has(id) || seen.has(id)) return null
+    seen.add(id)
+  }
+  const done = { ...run.done }
+  for (const id of ids) delete done[id]
+  station.items.forEach((item, index) => {
+    if (placed[index] === item.id) done[item.id] = true
+  })
+  return { done, slots: { ...run.slots, [station.key]: placed } }
+}
+
 export function advance(run: StationRun, station: Station, itemId: string): Partial<StationRun> | null {
-  if (station.kind !== 'order' || run.bad[station.key]) return null
+  if (station.drag || station.kind !== 'order' || run.bad[station.key]) return null
   if (!itemOf(station, itemId) || run.done[itemId]) return null
   const next = nextId(station, run)
   if (!next) return null
@@ -101,6 +126,7 @@ export function placeClamp(run: StationRun, station: Station, cm: number): Parti
 
 function howFor(station: Station, item: StationItem) {
   if (item.id === station.clampItemId) return `Tap the cord at least 2.5 cm from the umbilicus. ${item.finding}`
+  if (station.drag) return `Drag this into step ${station.items.findIndex((row) => row.id === item.id) + 1}. ${item.finding}`
   return `Tap ${item.label}. ${item.feedback ?? item.finding}`
 }
 
@@ -121,6 +147,14 @@ export function goalsFor(station: Station, run: StationRun): { label: string; ok
 export function rowFor(station: Station, run: StationRun): { key: string; label: string; value: string; range: string; ok: boolean; why: string } {
   const goals = goalsFor(station, run)
   const ok = goals.every((goal) => goal.ok)
+  if (station.drag) {
+    const placed = run.slots[station.key] ?? []
+    const names = placed.flatMap((id) => {
+      const item = station.items.find((row) => row.id === id)
+      return item ? [item.label] : []
+    })
+    return { key: station.key, label: station.label, value: names.length ? names.join('; ') : 'Not done', range: station.range, ok, why: station.why }
+  }
   const bad = Boolean(run.bad[station.key])
   const picked = station.items.find((item) => item.id === run.picked[station.key])
   const clampShort = Boolean(station.clampItemId && run.clampCm !== null && !run.done[station.clampItemId])

@@ -86,28 +86,123 @@ try {
   await click('nurse-position-a')
   await ctx.shot('04-position')
   await next()
-  await click('nurse-field-ppe')
-  await click('nurse-field-cleanse')
-  await click('nurse-field-drape')
-  await click('nurse-field-pad')
-  await click('nurse-field-dish')
+  const drag = async (fromId, toId) => {
+    const from = page.getByTestId(fromId)
+    const to = page.getByTestId(toId)
+    await from.scrollIntoViewIfNeeded()
+    const a = await from.boundingBox()
+    if (!a) throw new Error(`missing box ${fromId}`)
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+    await page.mouse.down()
+    await to.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }))
+    const b = await to.boundingBox()
+    if (!b) throw new Error(`missing box ${toId}`)
+    await page.mouse.move(b.x + b.width / 2, b.y + Math.min(28, b.height / 2), { steps: 16 })
+    await page.mouse.up()
+    await page.waitForTimeout(40)
+    const placed = await to.getAttribute('data-placed')
+    const want = fromId.replace('nurse-', '')
+    if (placed !== want) throw new Error(`${toId} should hold ${want}, holds ${placed}`)
+  }
+  await drag('nurse-field-ppe', 'nurse-field-slot-1')
+  await drag('nurse-field-cleanse', 'nurse-field-slot-2')
+  await drag('nurse-field-drape', 'nurse-field-slot-3')
+  await drag('nurse-field-pad', 'nurse-field-slot-4')
+  await drag('nurse-field-dish', 'nurse-field-slot-5')
   await ctx.shot('05-field')
   await next()
-  await click('nurse-push-rise')
-  await click('nurse-push-fade')
+  const notChip = async (id) => {
+    const cls = (await page.getByTestId(id).getAttribute('class')) ?? ''
+    if (cls.includes('nurse-ask-q')) throw new Error(`${id} is still a choice chip`)
+  }
+  const rub = async (id) => {
+    const el = page.getByTestId(id)
+    await el.scrollIntoViewIfNeeded()
+    const b = await el.boundingBox()
+    if (!b) throw new Error(`missing box ${id}`)
+    const x = b.x + b.width / 2
+    const y = b.y + Math.min(b.height / 2, 36)
+    await page.mouse.move(x - 20, y)
+    await page.mouse.down()
+    for (const dx of [24, -24, 24, -24, 24]) await page.mouse.move(x + dx, y, { steps: 6 })
+    await page.mouse.up()
+    await page.waitForTimeout(40)
+    if ((await el.getAttribute('data-on')) === null) throw new Error(`${id} did not register the rub`)
+  }
+  const carry = async (fromId, toId) => {
+    const from = page.getByTestId(fromId)
+    const to = page.getByTestId(toId)
+    await from.scrollIntoViewIfNeeded()
+    const a = await from.boundingBox()
+    if (!a) throw new Error(`missing box ${fromId}`)
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+    await page.mouse.down()
+    await to.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }))
+    const b = await to.boundingBox()
+    if (!b) throw new Error(`missing box ${toId}`)
+    await page.mouse.move(b.x + b.width / 2, b.y + Math.min(28, b.height / 2), { steps: 16 })
+    await page.mouse.up()
+    await page.waitForTimeout(40)
+    if ((await to.getAttribute('data-on')) === null) throw new Error(`${toId} did not take the drop from ${fromId}`)
+  }
+  const lift = async (id) => {
+    const el = page.getByTestId(id)
+    await el.scrollIntoViewIfNeeded()
+    const b = await el.boundingBox()
+    if (!b) throw new Error(`missing box ${id}`)
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(b.x + b.width / 2 + 10, b.y + b.height / 2, { steps: 6 })
+    await page.mouse.up()
+    await page.waitForTimeout(40)
+    if ((await el.getAttribute('data-on')) === null) throw new Error(`${id} was not picked up`)
+  }
+  const coach = async (id, phase) => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await page.waitForFunction((want) => document.querySelector('[data-testid="nurse-ctg"]')?.getAttribute('data-phase') === want, phase, { timeout: 15000 })
+      await click(id)
+      if ((await page.getByTestId(id).getAttribute('data-on')) !== null) return
+    }
+    throw new Error(`${id} was not accepted on the ${phase} wave`)
+  }
+  await notChip('nurse-push-rise')
+  await coach('nurse-push-rise', 'rise')
+  await coach('nurse-push-fade', 'fade')
+  await page.waitForFunction(() => {
+    const cv = document.querySelector('[data-testid="nurse-ctg"] canvas')
+    if (!(cv instanceof HTMLCanvasElement)) return false
+    const c = cv.getContext('2d')
+    if (!c || cv.width < 10 || cv.height < 10) return false
+    const data = c.getImageData(0, 0, cv.width, cv.height).data
+    let n = 0
+    for (let i = 0; i < data.length; i += 16) {
+      const r = data[i]
+      const g = data[i + 1]
+      const b = data[i + 2]
+      if ((g > 160 && g > r + 40) || (b > 150 && b > r + 30)) n += 1
+    }
+    return n >= 20
+  }, null, { timeout: 5000 })
+  await page.evaluate(() => {
+    const el = document.querySelector('[data-testid="nurse-bench"] > div')
+    if (el) el.scrollTop = 0
+  })
   await ctx.shot('06-push')
   await next()
+  await notChip('nurse-newborn-time')
   await click('nurse-newborn-time')
-  await click('nurse-newborn-dry')
+  await rub('nurse-baby')
   await click('nurse-newborn-apgar')
+  await page.waitForFunction(() => Number(document.querySelector('[data-testid="nurse-birth-clock"]')?.getAttribute('data-seconds') || 0) >= 60, null, { timeout: 20000 })
   await click('nurse-newborn-cord')
   await click('nurse-newborn-handover')
   await ctx.shot('07-newborn')
   await next()
-  await click('nurse-drug-palpate')
-  await click('nurse-drug-give')
+  await rub('nurse-drug-abdomen')
+  await click('nurse-drug-thigh')
   await ctx.shot('08-drug')
   await next()
+  await notChip('nurse-sep-cord')
   await click('nurse-sep-cord')
   await click('nurse-sep-blood')
   await click('nurse-sep-abdomen')
@@ -117,17 +212,17 @@ try {
   await click('nurse-placenta-vessels')
   await click('nurse-placenta-insertion')
   await click('nurse-placenta-complete')
-  await click('nurse-placenta-weight')
+  await drag('nurse-placenta-weight', 'nurse-scale')
   await ctx.shot('10-placenta')
   await next()
-  await click('nurse-blood-syringe')
-  await click('nurse-blood-draw')
-  await click('nurse-blood-red')
-  await click('nurse-blood-purple')
-  await click('nurse-blood-label')
+  await lift('nurse-blood-syringe')
+  await carry('nurse-blood-syringe', 'nurse-blood-vein')
+  await carry('nurse-blood-syringe', 'nurse-blood-red')
+  await carry('nurse-blood-syringe', 'nurse-blood-purple')
+  await carry('nurse-blood-label', 'nurse-blood-bottles')
   await ctx.shot('11-blood')
   await next()
-  await click('nurse-mum-abdomen')
+  await rub('nurse-mum-abdomen')
   await click('nurse-mum-vitals')
   await click('nurse-mum-tear')
   await click('nurse-mum-loss')

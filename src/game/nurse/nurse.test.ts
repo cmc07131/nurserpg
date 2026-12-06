@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ROLES } from '../delivery/roles'
-import { advance, choose, tap, type Station, type StationRun } from '../station/play'
+import { advance, arrange, choose, tap, type Station, type StationRun } from '../station/play'
+import { WAVE_MS, toco, wavePhase } from './ctg'
 import { NURSE_LINES, NURSE_MARKS, checkNurse, freshNurse } from './model'
 import { NURSE_STATIONS } from './stations'
 import { NURSE_TITLES, nurseGoals } from './steps'
@@ -35,6 +36,8 @@ function finish(run = freshNurse()): StationRun {
       const right = step.items.find((item) => item.correct)
       assert.ok(right)
       run = apply(run, choose(run, step, right.id))
+    } else if (step.drag) {
+      run = apply(run, arrange(run, step, step.items.map((item) => item.id)))
     } else {
       for (const item of step.items) run = apply(run, advance(run, step, item.id))
     }
@@ -85,16 +88,41 @@ test('only dorsal recumbent passes position', () => {
   }
 })
 
-test('field drape first sticks as out of order and is not done', () => {
+test('the sterile field is a drag into her order, and a wrong drop can be dragged again', () => {
   const field = station('field')
-  const patch = advance(freshNurse(), field, 'field-drape')
-  assert.ok(patch)
-  assert.equal(patch.bad?.field, true)
-  assert.equal(patch.done, undefined)
-  const run = apply(freshNurse(), patch)
-  assert.equal(run.done['field-drape'], undefined)
-  assert.equal(checkNurse(run).find((row) => row.key === 'field')?.ok, false)
-  assert.equal(advance(run, field, 'field-ppe'), null)
+  assert.equal(field.drag, true)
+  assert.equal(advance(freshNurse(), field, 'field-ppe'), null)
+  const wrong = arrange(freshNurse(), field, ['field-cleanse', 'field-drape', 'field-pad', 'field-dish', 'field-ppe'])
+  const missed = apply(freshNurse(), wrong)
+  assert.equal(missed.bad.field, undefined)
+  assert.equal(missed.done['field-drape'], undefined)
+  assert.equal(checkNurse(missed).find((row) => row.key === 'field')?.ok, false)
+  const run = apply(missed, arrange(missed, field, field.items.map((item) => item.id)))
+  assert.equal(checkNurse(run).find((row) => row.key === 'field')?.ok, true)
+  assert.deepEqual(
+    nurseGoals(NURSE_STATIONS.findIndex((item) => item.key === 'field'), run).map((goal) => goal.state),
+    ['done', 'done', 'done', 'done', 'done'],
+  )
+})
+
+test('the contraction wave rises, fades, then rests, and a mistimed coach does not stick', () => {
+  const push = station('push')
+  assert.equal(push.kind, 'tap')
+  assert.equal(advance(freshNurse(), push, 'push-rise'), null)
+  assert.equal(wavePhase(0), 'rise')
+  assert.equal(wavePhase(WAVE_MS * 0.39), 'rise')
+  assert.equal(wavePhase(WAVE_MS * 0.4), 'fade')
+  assert.equal(wavePhase(WAVE_MS * 0.79), 'fade')
+  assert.equal(wavePhase(WAVE_MS * 0.8), 'rest')
+  assert.equal(wavePhase(WAVE_MS), 'rise')
+  assert.equal(wavePhase(-1), 'rest')
+  assert.ok(toco(WAVE_MS * 0.2) > toco(0))
+  assert.ok(toco(WAVE_MS * 0.4) > toco(WAVE_MS * 0.6))
+  assert.equal(toco(WAVE_MS * 0.85), 0)
+  assert.equal(toco(-WAVE_MS / 2), toco(WAVE_MS / 2))
+  const early = apply(freshNurse(), tap(freshNurse(), push, 'push-fade'))
+  assert.equal(early.bad.push, undefined)
+  assert.equal(early.done['push-fade'], true)
 })
 
 test('syntometrine before palpation fails the drug row', () => {

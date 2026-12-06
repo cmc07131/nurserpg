@@ -4,11 +4,12 @@ import { StepFrame, useStepper } from '../bench/goals'
 import { CheckCard, benchMarks } from '../bench/kit'
 import { sfx } from '../sfx'
 import { textStyleLabel, useSettings } from '../settings'
-import { StationButtons } from '../station/face'
-import { advance, choose, tap, type Station, type StationRun } from '../station/play'
+import { DragSteps, StationButtons } from '../station/face'
+import { advance, arrange, choose, tap, type Station, type StationRun } from '../station/play'
 import type { BenchResult, PerformJob } from '../store'
 import { AskScene, LookPicture, Plate, plateSrc, type AskKey } from './art'
 import { NURSE_MARKS, checkNurse, freshNurse, type NurseRun } from './model'
+import { BloodScene, DrugScene, MotherScene, NewbornScene, PlacentaScene, PushCoach, SeparationScene } from './scenes'
 import { NURSE_STATIONS } from './stations'
 import { NURSE_TITLES, nurseGoals } from './steps'
 
@@ -16,14 +17,9 @@ const PLATES: Record<string, { file: string; alt: string }> = {
   plan: { file: 'room', alt: 'The A&E resuscitation room, with Mrs Lai on the bed.' },
   position: { file: 'lithotomy-frame', alt: 'The bed frame used for a dorsal recumbent position.' },
   field: { file: 'prepare', alt: 'The delivery trolley laid out in the resuscitation room.' },
-  push: { file: 'look', alt: 'The perineum while she is pushing.' },
-  newborn: { file: 'birth-time', alt: 'The newborn just born, with the clock for the time of birth.' },
-  drug: { file: 'drug-palpate', alt: 'Gloved hands palpating the abdomen.' },
-  separation: { file: 'separation', alt: 'The cord and the vulva after the birth.' },
-  placenta: { file: 'placenta', alt: 'The placenta laid out for checking.' },
-  blood: { file: 'tubes', alt: 'Red and purple blood bottles for the cord blood.' },
-  mother: { file: 'mother-care', alt: 'Mrs Lai after the birth, for the final check.' },
 }
+
+const HANDS = new Set(['push', 'newborn', 'drug', 'separation', 'placenta', 'blood', 'mother'])
 
 function lineFor(station: Station, itemId: string, run: StationRun) {
   const item = station.items.find((row) => row.id === itemId)
@@ -31,6 +27,7 @@ function lineFor(station: Station, itemId: string, run: StationRun) {
   if (run.bad[station.key] && !run.done[itemId]) return station.kind === 'choice' ? (item.feedback ?? item.finding) : 'Out of order.'
   const all = station.items.every((row) => run.done[row.id])
   if (station.key === 'field' && all) return `${item.finding} Good. Now we are well prepared.`
+  if (station.key === 'push' && all) return 'Good coaching! We prevent mother from exhaustion and prevent baby from hypoxia.'
   if (station.key === 'mother' && all) return 'Stabilised and ready to go. Check the transfer list, call O&G, and go with the escort.'
   if (station.kind === 'choice') return item.feedback ?? item.finding
   return item.finding
@@ -47,6 +44,28 @@ function NurseStep({ station, run, api }: { station: Station; run: NurseRun; api
     if (next.bad[station.key]) sfx.bump()
     else sfx.select()
     setLine(lineFor(station, id, next))
+  }
+  function miss(text: string) {
+    sfx.bump()
+    setLine(text)
+  }
+  function drop(placed: (string | null)[]) {
+    const patch = arrange(api.runRef.current, station, placed)
+    if (!patch) return
+    const next = api.upd(patch)
+    const all = station.items.every((item) => next.done[item.id])
+    if (all) {
+      sfx.select()
+      setLine('Good. Now we are well prepared.')
+      return
+    }
+    if (placed.every((id) => id)) {
+      sfx.bump()
+      setLine('That order does not follow her steps. Drag them again.')
+      return
+    }
+    sfx.select()
+    setLine('')
   }
   const plate = PLATES[station.key]
   const asked: Record<AskKey, boolean> = {
@@ -68,8 +87,19 @@ function NurseStep({ station, run, api }: { station: Station; run: NurseRun; api
           onSign={press}
         />
       )}
-      {station.key !== 'history' && station.key !== 'signs' && plate && <Plate src={plateSrc(plate.file)} alt={plate.alt} />}
-      {station.key !== 'history' && station.key !== 'signs' && <StationButtons station={station} run={run} testId={(id) => `nurse-${id}`} onPress={press} />}
+      {plate && <Plate src={plateSrc(plate.file)} alt={plate.alt} />}
+      {station.key === 'push' && <PushCoach rise={Boolean(run.done['push-rise'])} fade={Boolean(run.done['push-fade'])} onCoach={press} onMiss={miss} />}
+      {station.key === 'newborn' && <NewbornScene done={run.done} onAct={press} onMiss={miss} />}
+      {station.key === 'drug' && <DrugScene done={run.done} onAct={press} />}
+      {station.key === 'separation' && <SeparationScene done={run.done} onAct={press} />}
+      {station.key === 'placenta' && <PlacentaScene done={run.done} onAct={press} />}
+      {station.key === 'blood' && <BloodScene done={run.done} onAct={press} />}
+      {station.key === 'mother' && <MotherScene done={run.done} onAct={press} />}
+      {station.drag ? (
+        <DragSteps station={station} run={run} testId={(id) => `nurse-${id}`} onArrange={drop} />
+      ) : (
+        !HANDS.has(station.key) && station.key !== 'history' && station.key !== 'signs' && <StationButtons station={station} run={run} testId={(id) => `nurse-${id}`} onPress={press} />
+      )}
       <p className="nurse-say" data-bad={bad || undefined}>
         {line}
       </p>
