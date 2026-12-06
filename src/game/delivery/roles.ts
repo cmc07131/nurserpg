@@ -1,6 +1,6 @@
 import type { Pack } from '~/engine/schema'
 
-/** Who you are in the room. Doctor and midwife conduct the birth. The A&E nurse does her own job. */
+/** Who you are in the room. The doctor conducts on the delivery bench. Midwife and nurse each keep their own action. */
 export type RoleId = 'doctor' | 'midwife' | 'nurse'
 
 export type RoleBrief = {
@@ -36,7 +36,7 @@ export const ROLES: Record<RoleId, RoleBrief> = {
     short: 'Midwife',
     blurb: 'You conduct the birth',
     partner: 'Ms Wong',
-    stem: 'A&E resuscitation room.\nMrs Lai, 29, is at 39 weeks in her second pregnancy. The pregnancy has been normal. The head is crowning.\n\nYou are a midwife with assistance by an A&E nurse, Ms Wong. You are assigned to handle the mother in this imminent delivery.',
+    stem: 'A&E resuscitation room.\nMrs Lai, 29, is at 39 weeks in her second pregnancy. The pregnancy has been normal. The head is crowning.\n\nYou are a midwife. You conduct this imminent delivery. A&E nurse Ms Wong assists you.',
     prepHint: 'Ask Ms Wong: neonatal nurse, the pack, warmth, oxytocin 10 IU drawn up and labelled.',
     prep: [
       'Ms Wong, call the neonatal nurse and stay with Mrs Lai',
@@ -50,7 +50,7 @@ export const ROLES: Record<RoleId, RoleBrief> = {
     short: 'A&E nurse',
     blurb: 'You assist the birth',
     partner: 'Ms Chiu',
-    stem: 'A&E resuscitation room.\nMrs Lai, 29, is at 39 weeks in her second pregnancy. The pregnancy has been normal.\n\nYou are an A&E nurse. You are assigned to help Midwife Ms Chiu to handle this imminent delivery.',
+    stem: 'A&E resuscitation room.\nMrs Lai, 29, is at 39 weeks in her second pregnancy. The pregnancy has been normal. The head is crowning.\n\nYou are Nurse Wong (A&E). Team up with Midwife Ms Chiu as the mother team.',
     prepHint: 'Nursing management: call both nurses, set out the pack, warmth, oxytocin drawn up and labelled.',
     prep: [
       'Call Ms Chiu and the neonatal nurse: one for Mrs Lai, one for the baby',
@@ -83,17 +83,22 @@ export function readRole(): RoleId {
   }
 }
 
+function keeps(role: RoleId, id: string) {
+  if (role === 'nurse') return id === 'nurse'
+  if (role === 'midwife') return id === 'midwife'
+  return id !== 'nurse' && id !== 'midwife'
+}
+
 /**
- * The pack from the loader is left untouched. Doctor and midwife drop the nurse step and keep today's prep wording.
- * The nurse keeps only her step, so the birth benches are not hers.
+ * The pack from the loader is left untouched.
+ * The nurse keeps only her action. The midwife keeps only hers. The doctor keeps prep, the birth, and the third stage.
  */
 export function applyRole(pack: Pack, role: RoleId): Pack {
   const brief = ROLES[role]
-  const nurse = role === 'nurse'
   const actions = pack.actions
-    .filter((action) => (nurse ? action.id === 'nurse' : action.id !== 'nurse'))
+    .filter((action) => keeps(role, action.id))
     .map((action) => {
-      if (nurse || action.id !== 'prep' || !action.options) return action
+      if (role !== 'doctor' || action.id !== 'prep' || !action.options) return action
       return {
         ...action,
         hint: brief.prepHint,
@@ -108,12 +113,12 @@ export function applyRole(pack: Pack, role: RoleId): Pack {
   }
   return {
     ...pack,
-    title: nurse ? `${brief.short} · Imminent birth` : `${brief.short} · Normal delivery`,
+    title: role === 'nurse' ? `${brief.short} · Imminent birth` : `${brief.short} · Normal delivery`,
     meta: { ...pack.meta, stem: brief.stem },
     cast: pack.cast.map((person) => ({ ...person })),
     actions,
     phases: (pack.phases ?? [])
-      .filter((phase) => (nurse ? phase.steps.every((id) => id === 'nurse') : phase.steps.every((id) => id !== 'nurse')))
+      .filter((phase) => phase.steps.every((id) => keeps(role, id)))
       .map((phase) => ({ ...phase, steps: [...phase.steps] })),
     goldPath: pack.goldPath.filter((id) => ids.has(id)),
     marks: pack.marks.filter((mark) => markIds.has(mark.id)),

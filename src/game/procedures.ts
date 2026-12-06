@@ -15,6 +15,7 @@ import { TrachProcedure } from './trach/TrachProcedure'
 import { DystociaProcedure } from './dystocia/DystociaProcedure'
 import { BreechProcedure } from './breech/BreechProcedure'
 import { DeliveryProcedure } from './delivery/DeliveryProcedure'
+import { MidwifeProcedure } from './midwife/MidwifeProcedure'
 import { NurseProcedure } from './nurse/NurseProcedure'
 import { ElbowProcedure } from './elbow/ElbowProcedure'
 import { ValsalvaProcedure } from './valsalva/ValsalvaProcedure'
@@ -51,6 +52,7 @@ export const PROCEDURES: Partial<Record<PerformKind, ComponentType<ProcedureProp
   breech: BreechProcedure,
   delivery: DeliveryProcedure,
   nurse: NurseProcedure,
+  midwife: MidwifeProcedure,
   lavage: LavageProcedure,
   elbow: ElbowProcedure,
   valsalva: ValsalvaProcedure,

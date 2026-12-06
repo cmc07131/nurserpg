@@ -1,204 +1,144 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import {
-  CLAMP_PICTURE,
-  DUTIES,
-  NURSE_LINES,
-  NURSE_MARKS,
-  checkNurse,
-  chooseClamp,
-  cmAt,
-  freshNurse,
-  giveSyntometrine,
-  setFlag,
-  type Flag,
-  type NurseRun,
-} from './model'
 import { ROLES } from '../delivery/roles'
+import { advance, choose, tap, type Station, type StationRun } from '../station/play'
+import { NURSE_LINES, NURSE_MARKS, checkNurse, freshNurse } from './model'
+import { NURSE_STATIONS } from './stations'
 import { NURSE_TITLES, nurseGoals } from './steps'
 
-const ON_LINE = CLAMP_PICTURE.umbilicusX + 2.5 * CLAMP_PICTURE.pxPerCm
-
-const FLAGS: Flag[] = [
-  'crowning',
-  'perineum',
-  'anus',
-  'push',
-  'contractions',
-  'membraneRupture',
-  'gravidaParity',
-  'maturity',
-  'anFollowup',
-  'medicalHistory',
-  'allergy',
-  'ppe',
-  'set',
-  'pad',
-  'drugOut',
-  'bottles',
-  'form',
-  'explain',
-  'consent',
-  'time',
-  'cord',
-  'liquor',
-  'shown',
-  'birthmark',
-  'palpated',
-  'drugTime',
-  'edta',
-  'clotted',
-  'gush',
-  'lengthen',
-  'fundus',
-  'vessels',
-  'bag',
-  'padOn',
-  'warm',
-  'loss',
-  'pulse',
-  'stable',
-  'ward',
-  'specimens',
-  'papers',
-  'escort',
+const HISTORY = [
+  '1 min strong contraction every 2 min.',
+  'Few mins ago with clear fluid.',
+  'G2P1',
+  '39 weeks',
+  'Regular and normal',
+  'GPH',
+  'NKDA',
 ]
 
-/** A finished run built the way the buttons do: flags, then a clamp on the cord, then syntometrine after palpation. */
-function finished(): NurseRun {
-  let r = freshNurse()
-  for (const key of FLAGS) {
-    const patch = setFlag(r, key)
-    assert.ok(patch)
-    r = { ...r, ...patch }
-  }
-  const cm = cmAt(CLAMP_PICTURE.umbilicusX + 4 * CLAMP_PICTURE.pxPerCm, CLAMP_PICTURE.cordY)
-  assert.equal(cm, 4)
-  const clamp = chooseClamp(r, cm)
-  assert.ok(clamp)
-  r = { ...r, ...clamp }
-  const drug = giveSyntometrine(r)
-  assert.ok(drug)
-  assert.equal(drug.drugEarly, false)
-  return { ...r, ...drug }
+function station(key: string): Station {
+  const found = NURSE_STATIONS.find((item) => item.key === key)
+  assert.ok(found, key)
+  return found
 }
 
-test('a finished correct run passes every check row', () => {
-  const r = finished()
-  const rows = checkNurse(r)
-  assert.deepEqual(
-    rows.map((row) => row.ok),
-    [true, true, true, true, true, true, true],
-  )
-  assert.deepEqual(
-    rows.map((row) => row.key),
-    [...NURSE_MARKS],
-  )
-  assert.deepEqual(NURSE_MARKS, ['look', 'ask', 'prepare', 'birth', 'drug', 'mother', 'handover'])
-  assert.equal(NURSE_LINES.length, 7)
-  assert.equal(DUTIES.length, 7)
-  for (let i = 0; i < NURSE_TITLES.length; i++) {
-    for (const g of nurseGoals(i, r)) assert.equal(g.state, 'done', `${NURSE_TITLES[i]}: ${g.label}`)
+function apply(run: StationRun, patch: Partial<StationRun> | null): StationRun {
+  assert.ok(patch)
+  return { ...run, ...patch }
+}
+
+function finish(run = freshNurse()): StationRun {
+  for (const step of NURSE_STATIONS) {
+    if (step.kind === 'tap') {
+      for (const item of step.items) run = apply(run, tap(run, step, item.id))
+    } else if (step.kind === 'choice') {
+      const right = step.items.find((item) => item.correct)
+      assert.ok(right)
+      run = apply(run, choose(run, step, right.id))
+    } else {
+      for (const item of step.items) run = apply(run, advance(run, step, item.id))
+    }
   }
+  return run
+}
+
+test('a valid run passes all 12 rows and every goal', () => {
+  const run = finish()
+  const rows = checkNurse(run)
+  assert.equal(rows.length, 12)
+  assert.deepEqual(rows.map((row) => row.ok), Array(12).fill(true))
+  assert.deepEqual(NURSE_MARKS, NURSE_STATIONS.map((item) => item.key))
+  assert.deepEqual(NURSE_LINES, NURSE_STATIONS.map((item) => item.mark))
+  assert.equal(NURSE_LINES.length, 12)
+  for (let i = 0; i < NURSE_TITLES.length; i++) {
+    const goals = nurseGoals(i, run)
+    assert.ok(goals.length > 0, NURSE_TITLES[i])
+    for (const goal of goals) assert.equal(goal.state, 'done', `${NURSE_TITLES[i]}: ${goal.label}`)
+  }
+})
+
+test('history findings are the focused obstetric answers', () => {
+  const history = station('history')
+  assert.deepEqual(history.items.map((item) => item.finding), HISTORY)
+  let run = freshNurse()
+  for (const item of history.items) run = apply(run, tap(run, history, item.id))
+  assert.equal(tap(run, history, history.items[0].id), null)
+  assert.deepEqual(nurseGoals(0, run).map((goal) => goal.now), HISTORY)
+})
+
+test('plan A and plan C fail the plan row, and plan B passes it', () => {
+  const plan = station('plan')
+  const row = (id: string) => checkNurse(apply(freshNurse(), choose(freshNurse(), plan, id))).find((item) => item.key === 'plan')
+  assert.equal(row('plan-a')?.ok, false)
+  assert.equal(row('plan-c')?.ok, false)
+  assert.equal(row('plan-b')?.ok, true)
+  const step = NURSE_STATIONS.findIndex((item) => item.key === 'plan')
+  assert.equal(nurseGoals(step, apply(freshNurse(), choose(freshNurse(), plan, 'plan-a'))).some((goal) => goal.state === 'fail'), true)
+  assert.equal(choose(apply(freshNurse(), choose(freshNurse(), plan, 'plan-b')), plan, 'plan-a'), null)
+})
+
+test('only dorsal recumbent passes position', () => {
+  const position = station('position')
+  for (const item of position.items) {
+    const ok = checkNurse(apply(freshNurse(), choose(freshNurse(), position, item.id))).find((row) => row.key === 'position')?.ok
+    assert.equal(ok, item.id === 'position-a', item.label)
+  }
+})
+
+test('field drape first sticks as out of order and is not done', () => {
+  const field = station('field')
+  const patch = advance(freshNurse(), field, 'field-drape')
+  assert.ok(patch)
+  assert.equal(patch.bad?.field, true)
+  assert.equal(patch.done, undefined)
+  const run = apply(freshNurse(), patch)
+  assert.equal(run.done['field-drape'], undefined)
+  assert.equal(checkNurse(run).find((row) => row.key === 'field')?.ok, false)
+  assert.equal(advance(run, field, 'field-ppe'), null)
 })
 
 test('syntometrine before palpation fails the drug row', () => {
-  let r = finished()
-  r = { ...r, palpated: false, syntometrine: false, drugEarly: false }
-  const early = giveSyntometrine(r)
-  assert.equal(early?.drugEarly, true)
-  assert.equal(early?.syntometrine, true)
-  r = { ...r, ...early, palpated: true }
-  const row = checkNurse(r).find((item) => item.key === 'drug')
-  assert.equal(row?.ok, false)
-  const step = DUTIES.findIndex((d) => d.key === 'drug')
-  const goal = nurseGoals(step, r).find((g) => g.label === 'Syntometrine 1 ml IM after that')
-  assert.equal(goal?.state, 'fail')
+  const drug = station('drug')
+  const run = apply(freshNurse(), advance(freshNurse(), drug, 'drug-give'))
+  assert.equal(run.done['drug-give'], undefined)
+  assert.equal(run.bad.drug, true)
+  assert.equal(checkNurse(run).find((row) => row.key === 'drug')?.ok, false)
 })
 
-test('a clamp under 2.5 cm fails the birth row', () => {
-  assert.equal(cmAt(ON_LINE, CLAMP_PICTURE.cordY), 2.5)
-  const closeCm = cmAt(CLAMP_PICTURE.umbilicusX + CLAMP_PICTURE.pxPerCm, CLAMP_PICTURE.cordY)
-  assert.equal(closeCm, 1)
-  let r = finished()
-  r = { ...r, clampCm: null }
-  const patch = chooseClamp(r, closeCm ?? -1)
-  assert.ok(patch)
-  r = { ...r, ...patch }
-  const row = checkNurse(r).find((item) => item.key === 'birth')
-  assert.equal(row?.ok, false)
-  const step = DUTIES.findIndex((d) => d.key === 'birth')
-  const goal = nurseGoals(step, r).find((g) => g.label.startsWith('Clamp'))
-  assert.equal(goal?.state, 'fail')
-  const edge = { ...finished(), clampCm: null }
-  const onLine = chooseClamp(edge, cmAt(CLAMP_PICTURE.umbilicusX + 2.5 * CLAMP_PICTURE.pxPerCm, CLAMP_PICTURE.cordY) ?? -1)
-  assert.equal(checkNurse({ ...edge, ...onLine }).find((item) => item.key === 'birth')?.ok, true)
+test('three separation signs leave the row open, and four on an otherwise finished run pass it', () => {
+  const separation = station('separation')
+  const done = { ...finish().done }
+  for (const item of separation.items) delete done[item.id]
+  let run: StationRun = { ...finish(), done }
+  for (const item of separation.items.slice(0, 3)) run = apply(run, tap(run, separation, item.id))
+  assert.equal(checkNurse(run).find((row) => row.key === 'separation')?.ok, false)
+  run = apply(run, tap(run, separation, separation.items[3].id))
+  assert.equal(checkNurse(run).find((row) => row.key === 'separation')?.ok, true)
 })
 
-test('the look opening does not name the sign', () => {
-  const look = DUTIES.find((duty) => duty.key === 'look')
-  assert.equal(
-    look?.lede,
-    'You are an A&E nurse assessing a pregnant woman in the A&E resuscitation room. She says, ‘I have to push!’ Her perineum is exposed for assessment. Look closely at the picture. What sign suggests that birth is imminent?',
-  )
-  assert.equal(/crown/i.test(look?.lede ?? ''), false)
-  assert.equal(/crown/i.test(ROLES.nurse.stem), false)
+test('purple before red fails the blood row', () => {
+  const blood = station('blood')
+  let run = freshNurse()
+  for (const id of ['blood-syringe', 'blood-draw', 'blood-purple']) run = apply(run, advance(run, blood, id))
+  assert.equal(run.done['blood-purple'], undefined)
+  assert.equal(run.done['blood-red'], undefined)
+  assert.equal(run.bad.blood, true)
+  assert.equal(checkNurse(run).find((row) => row.key === 'blood')?.ok, false)
+})
+
+test('the stems name the room, and the nurse choices are not a hidden crown ban', () => {
+  assert.match(ROLES.nurse.stem, /crowning/)
   assert.match(ROLES.nurse.stem, /A&E resuscitation room/)
-  assert.match(ROLES.nurse.stem, /You are an A&E nurse/)
+  assert.match(ROLES.nurse.stem, /Nurse Wong \(A&E\)/)
   assert.match(ROLES.nurse.stem, /Midwife Ms Chiu/)
+  assert.match(ROLES.nurse.stem, /Mrs Lai/)
+  assert.match(ROLES.doctor.stem, /You are the doctor/)
   assert.match(ROLES.doctor.stem, /crowning/)
   assert.match(ROLES.midwife.stem, /crowning/)
-  assert.match(ROLES.midwife.stem, /assistance by an A&E nurse, Ms Wong/)
+  assert.match(ROLES.midwife.stem, /You are a midwife/)
+  assert.match(ROLES.midwife.stem, /A&E nurse Ms Wong assists you/)
   assert.equal(ROLES.nurse.blurb, 'You assist the birth')
   assert.equal(ROLES.midwife.blurb, 'You conduct the birth')
-})
-
-test('prepare tells the player where to tap and keeps eight goals', () => {
-  const prepare = DUTIES.find((duty) => duty.key === 'prepare')
-  assert.equal(prepare?.goals.length, 8)
-  assert.equal(
-    prepare?.lede,
-    'Tap the nurse for PPE. Tap Mrs Lai to explain, stay, and ask consent. Tap the trolley for the set, the pad, syntometrine, the bottles, and the form.',
-  )
-  const hows = Object.fromEntries((prepare?.goals ?? []).map((goal) => [goal.label, goal.how(freshNurse())]))
-  assert.match(hows['PPE on'] ?? '', /Tap the nurse/)
-  assert.match(hows['PPE on'] ?? '', /waterproof gown/)
-  assert.match(hows['Sterile delivery set'] ?? '', /Tap the trolley/)
-  assert.match(hows['Chlorhexidine and a maternity pad'] ?? '', /Tap the trolley/)
-  assert.match(hows['Syntometrine 1 ml on the trolley, not given'] ?? '', /Tap the trolley/)
-  assert.match(hows['EDTA for G6PD and a clotted bottle for TSH'] ?? '', /Tap the trolley/)
-  assert.match(hows['BBA/BOA form'] ?? '', /Tap the trolley/)
-  assert.match(hows['Told her the birth is here, and stayed'] ?? '', /Tap Mrs Lai/)
-  assert.match(hows['Verbal consent if an episiotomy is needed'] ?? '', /Tap Mrs Lai/)
-  assert.match(hows['Verbal consent if an episiotomy is needed'] ?? '', /Midwife Ms Chiu/)
-})
-
-test('birth copy names Midwife Ms Chiu', () => {
-  const birth = DUTIES.find((duty) => duty.key === 'birth')
-  assert.match(birth?.lede ?? '', /Midwife Ms Chiu delivers/)
-  assert.match(birth?.why ?? '', /Midwife Ms Chiu conducts the birth/)
-})
-
-test('a run with one separation sign fails the mother row', () => {
-  const one = { ...finished(), gush: true, lengthen: false, fundus: false }
-  assert.equal(checkNurse(one).find((row) => row.key === 'mother')?.ok, false)
-  const two = { ...finished(), gush: true, lengthen: true, fundus: false }
-  assert.equal(checkNurse(two).find((row) => row.key === 'mother')?.ok, true)
-})
-
-test('ask goals cover all seven history questions, tapped as buttons', () => {
-  const ask = DUTIES.find((duty) => duty.key === 'ask')
-  assert.equal(ask?.goals.length, 7)
-  const hows = Object.fromEntries((ask?.goals ?? []).map((goal) => [goal.label, goal.how(freshNurse())]))
-  assert.equal(hows['Contractions'], 'Tap Contractions. 1 min strong contraction every 2 min.')
-  assert.equal(hows['Membrane Rupture'], 'Tap Membrane Rupture. Few mins ago with clear fluid.')
-  assert.equal(hows['Gravida and parity'], 'Tap Gravida and parity. G2P1.')
-  assert.equal(hows['Maturity'], 'Tap Maturity. 39 weeks.')
-  assert.equal(hows['AN follow-up'], 'Tap AN follow-up. Regular and normal.')
-  assert.equal(hows['Medical History'], 'Tap Medical History. GPH.')
-  assert.equal(hows['Allergy'], 'Tap Allergy. NKDA.')
-  assert.equal(ask?.lede, 'Tap a question. She answers.')
-  for (const how of Object.values(hows)) {
-    assert.equal(/sheet|her arm|her abdomen|tap her\b/i.test(how), false)
-  }
+  assert.equal(ROLES.doctor.blurb, 'You conduct the birth')
+  assert.match(station('signs').lede, /Imminent delivery/)
 })

@@ -1,14 +1,14 @@
 # Nurse RPG
 
-A short role-play of one uncomplicated birth. You choose who you are. Doctor and midwife conduct the birth. The A&E nurse does her own job beside that birth.
+A short role-play of one uncomplicated birth. You choose who you are. The doctor conducts on the delivery bench. The midwife and the A&E nurse each have their own bench.
 
 ## Roles
 
-- **Doctor.** You conduct the delivery. Midwife Ms Chiu is with you.
-- **Midwife.** You conduct the delivery. A&E nurse Ms Wong is with you.
-- **A&E nurse.** You learn and do her job: recognise an imminent birth, ask the rapid history, prepare, assist at the birth, give syntometrine after you have felt there is no second twin, and hand over. Midwife Ms Chiu conducts the birth. You do not.
+- **Doctor.** You conduct the delivery on the delivery bench. Midwife Ms Chiu is with you. There is no complication.
+- **Midwife.** You conduct this imminent delivery. You control the head, feel for a nuchal cord, deliver the shoulders and the trunk, clamp and cut, then deliver the placenta and hand care to Nurse Wong. You do not play the doctor's delivery bench.
+- **A&E nurse.** You assist Midwife Ms Chiu. You take the history, spot the signs, and make two decisions in the scene, how you start and which position. Those are not a scored viva. Then you set up, coach the push, care for the newborn, give syntometrine after you have felt the abdomen, and finish with the mother.
 
-Doctor and midwife still conduct the birth. The benches use the same controls: labelled buttons, and pictures you tap. There is no complication and no quiz.
+The benches use labelled buttons, and pictures you tap. There is no complication.
 
 ## Run
 

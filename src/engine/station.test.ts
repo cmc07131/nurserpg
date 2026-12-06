@@ -688,7 +688,7 @@ test('no wrong options anywhere: stations and packs offer only the right lines (
   assert.deepEqual(wrong, [])
 })
 
-test('the three roles share the delivery marks and change only the room job', () => {
+test('the three roles split the delivery bench, the midwife bench, and the nurse bench', () => {
   const file = files.find((f) => f.endsWith('og-delivery.json'))
   assert.ok(file, 'the normal delivery is the station')
   const pack = compileStation(stationSchema.parse(JSON.parse(readFileSync(file, 'utf8'))))
@@ -699,45 +699,76 @@ test('the three roles share the delivery marks and change only the room job', ()
     const name = new Map(row.marks.map((m) => [m.id, m.label]))
     return row.actions.flatMap((a) => (a.options ?? []).flatMap((o) => (o.marksChecklistIds ?? []).map((id) => name.get(id) ?? id)))
   }
-  const seven = [
-    'Recognises imminent birth from what she can see and what the mother says',
-    'Takes the rapid history',
-    'Prepares the room, the trolley, and the mother',
-    'Notes the time, the cord, the liquor, shows the baby, and clamps at least 2.5 cm from the umbilicus',
-    'Excludes a second twin, then gives syntometrine 1 ml IM, and labels both cord-blood bottles',
-    'Calls separation, checks two arteries and one vein, bags the placenta, and checks the mother',
-    'Hands over a stable mother and baby with specimens, papers, and an escort',
+  const doctorLabels = [
+    'Calls for help and forms two teams',
+    'Delivery pack and PPE',
+    'Warmth for the baby',
+    'Oxytocin ready for active third stage',
+    'Controls the head and guards the perineum',
+    'Slow controlled crowning',
+    'Checks for and manages nuchal cord',
+    'Waits for restitution',
+    'Delivers shoulders with gentle axial traction',
+    'Time noted; baby dried, skin to skin, kept warm',
+    'Excludes a twin and gives oxytocin 10 IU IM',
+    'Clamps and cuts the cord after at least 60 seconds, once the oxytocin is in',
+    'Recognises signs of placental separation',
+    'Controlled cord traction with uterine guarding',
+    'Checks placenta, membranes and cord vessels',
+    'Checks tone, tears and blood loss',
   ]
-  const delivery = labels(pack).filter((label) => !seven.includes(label))
-  assert.deepEqual(labels(doctor), delivery)
-  assert.deepEqual(labels(midwife), delivery)
-  assert.deepEqual(labels(nurse), seven)
-  assert.ok(doctor.actions.some((a) => a.id === 'prep'))
-  assert.ok(midwife.actions.some((a) => a.id === 'prep'))
-  assert.ok(doctor.actions.some((a) => a.id === 'birth'))
-  assert.ok(midwife.actions.some((a) => a.id === 'third'))
+  const midwifeLabels = [
+    'Controls the crowning head and guards the perineum',
+    'Feels for a nuchal cord and finds none',
+    'Delivers the shoulders with gentle traction, anterior then posterior',
+    'Delivers the trunk and the legs',
+    'Clamps at least 2.5 cm from the umbilicus and cuts between the clamps',
+    'Delivers the placenta by controlled cord traction and hands care to the nurse',
+  ]
+  const nurseLabels = [
+    'Takes the focused obstetric history',
+    'Spots the signs of imminent birth',
+    'Stays, explains, and prepares here instead of transferring',
+    'Puts her in the dorsal recumbent position',
+    'Sets up the sterile field in order',
+    'Coaches the push with the contraction',
+    'Times, dries, scores, clamps after 60 seconds, and hands the baby over',
+    'Palpates for a second twin, then gives syntometrine IM',
+    'Sees the signs of placental separation',
+    'Checks vessels, insertion, membranes, cotyledons, and weight',
+    'Collects cord blood, red bottle first, then purple, and labels both',
+    'Checks the mother and transfers with an escort',
+  ]
+  assert.deepEqual(labels(doctor), doctorLabels)
+  assert.deepEqual(labels(midwife), midwifeLabels)
+  assert.deepEqual(labels(nurse), nurseLabels)
+  assert.deepEqual(doctor.actions.map((a) => a.id), ['prep', 'birth', 'third'])
   assert.equal(doctor.actions.some((a) => a.id === 'nurse'), false)
+  assert.equal(doctor.actions.some((a) => a.id === 'midwife'), false)
+  assert.deepEqual(doctor.phases?.map((p) => p.steps), [['prep'], ['birth'], ['third']])
+  assert.deepEqual(midwife.actions.map((a) => a.id), ['midwife'])
+  assert.equal(midwife.actions[0]?.options?.[0]?.perform, 'midwife')
+  assert.deepEqual(midwife.phases?.map((p) => p.steps), [['midwife']])
   assert.deepEqual(nurse.actions.map((a) => a.id), ['nurse'])
   assert.equal(nurse.actions[0]?.options?.[0]?.perform, 'nurse')
   assert.deepEqual(nurse.phases?.map((p) => p.steps), [['nurse']])
-  assert.equal(doctor.phases?.some((p) => p.steps.includes('nurse')), false)
-  assert.equal(midwife.phases?.some((p) => p.steps.includes('nurse')), false)
-  const prep = (row: typeof pack) => row.actions.find((a) => a.id === 'prep')!.options!.map((o) => o.label)
-  assert.notDeepEqual(prep(doctor), prep(midwife))
-  assert.match(prep(doctor)[0], /Ms Chiu/)
-  assert.match(prep(midwife)[0], /Ms Wong/)
+  assert.match(doctor.actions.find((a) => a.id === 'prep')!.options![0].label, /Ms Chiu/)
   assert.equal(midwife.cast.find((c) => c.id === 'midwife')?.displayName, 'Ms Chiu')
   assert.equal(nurse.cast.find((c) => c.id === 'midwife')?.displayName, 'Ms Chiu')
   assert.equal(nurse.cast.find((c) => c.id === 'ae-nurse')?.displayName, 'Ms Wong')
   assert.equal(nurse.cast.find((c) => c.id === 'examiner')?.displayName, 'Doctor')
-  assert.match(nurse.meta.stem, /A&E nurse/)
+  assert.match(nurse.meta.stem, /Nurse Wong/)
   assert.match(nurse.meta.stem, /Ms Chiu/)
   assert.match(nurse.meta.stem, /Mrs Lai/)
+  assert.match(nurse.meta.stem, /crowning/)
   assert.match(nurse.meta.stem, /A&E resuscitation room/)
   assert.equal(nurse.title, 'A&E nurse · Imminent birth')
+  assert.equal(midwife.title, 'Midwife · Normal delivery')
   assert.match(doctor.meta.stem, /You are the doctor/)
+  assert.match(doctor.meta.stem, /crowning/)
   assert.equal(pack.title, 'Normal delivery')
   assert.equal(pack.actions.some((a) => a.id === 'nurse'), true)
+  assert.equal(pack.actions.some((a) => a.id === 'midwife'), true)
   assert.equal(pack.actions.some((a) => a.id === 'prep'), true)
   assert.doesNotMatch(pack.meta.stem, /15 minutes/)
 })

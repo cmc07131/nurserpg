@@ -25,6 +25,7 @@ const require = createRequire(path.join(root, 'package.json'))
 const ENTRY = `import { createRoot } from 'react-dom/client'
 import { Suspense, lazy } from 'react'
 import { PROCEDURES } from '../src/game/procedures'
+import { MIDWIFE_LINES } from '../src/game/midwife/model'
 import { NURSE_LINES } from '../src/game/nurse/model'
 import { compileStation, stationSchema } from '../src/engine/station'
 const Exam3D = lazy(() => import('../src/game/exam3d/Exam3D'))
@@ -36,7 +37,8 @@ const params = new URLSearchParams(location.search)
 const kind = params.get('kind') ?? 'cvc'
 const exam = params.get('exam')
 const Bench = (PROCEDURES as any)[kind]
-const job = { actionId: 'verify', spendId: 'verify', kind, hint: '', label: kind, reply: '', grantMarks: kind === 'nurse' ? [...NURSE_LINES] : Array.from({ length: 12 }, (_, i) => 'm' + (i + 1)), grantItems: [], scene: 'done', endStation: false, pose: params.get('pose') ?? undefined }
+const lines = kind === 'nurse' ? NURSE_LINES : kind === 'midwife' ? MIDWIFE_LINES : Array.from({ length: 12 }, (_, i) => 'm' + (i + 1))
+const job = { actionId: 'verify', spendId: 'verify', kind, hint: '', label: kind, reply: '', grantMarks: [...lines], grantItems: [], scene: 'done', endStation: false, pose: params.get('pose') ?? undefined }
 w.__result = null
 w.__kinds = Object.keys(PROCEDURES)
 w.__picked = []
@@ -94,14 +96,19 @@ function css() {
 }
 
 /**
- * How to run esbuild. `node_modules/.bin/esbuild` is the portable shim (the same one `doctor` uses).
- * `node_modules/esbuild/bin/esbuild` is a native ELF on this machine, so it must not be passed to node.
+ * How to run esbuild. On Windows the native exe is invoked directly. `esbuild.cmd` plus `shell: true`
+ * hands the args to cmd.exe, which strips the quotes in `--define:process.env.NODE_ENV="production"`
+ * and the bundle then throws `production is not defined`.
  */
 function esbuildInvocation(rootDir = root) {
-  const name = process.platform === 'win32' ? 'esbuild.cmd' : 'esbuild'
-  const shim = path.join(rootDir, 'node_modules', '.bin', name)
+  if (process.platform === 'win32') {
+    const archPkg = { x64: 'win32-x64', arm64: 'win32-arm64', ia32: 'win32-ia32' }[process.arch]
+    const exe = archPkg && path.join(rootDir, 'node_modules', '@esbuild', archPkg, 'esbuild.exe')
+    if (exe && existsSync(exe)) return { command: exe, shell: false }
+  }
+  const shim = path.join(rootDir, 'node_modules', '.bin', 'esbuild')
   const command = existsSync(shim) ? shim : path.join(rootDir, 'node_modules', 'esbuild', 'bin', 'esbuild')
-  return { command, shell: process.platform === 'win32' }
+  return { command, shell: false }
 }
 
 function build() {

@@ -205,18 +205,18 @@ function BattleFrame({ job, onCancel, children }: { job: PerformJob; onCancel: (
     }
   })
   return (
-    <div className={`battle absolute inset-0 z-40 flex flex-col${job.kind === 'nurse' ? ' nurse-perform' : ''}`} data-testid="perform">
+    <div className={`battle absolute inset-0 z-40 flex flex-col${job.kind === 'nurse' || job.kind === 'midwife' ? ' nurse-perform' : ''}`} data-testid="perform">
       {intro && <div className="battle-intro" aria-hidden />}
       <div className="win battle-head">
         <span className="battle-tag">{job.kind === 'exam' ? 'EXAMINATION' : 'PROCEDURE'}</span>
         <h2 className="win-title">{job.label}</h2>
-        {job.kind === 'nurse' && (
+        {(job.kind === 'nurse' || job.kind === 'midwife') && (
           <button type="button" className="nurse-text-style" data-testid="perform-text-style" onClick={toggleTextStyle}>
             Text: {textStyleLabel(textStyle)}
           </button>
         )}
         <button type="button" className="win-close" aria-label="Close" data-testid="perform-close" onClick={onCancel}>
-          {job.kind === 'nurse' ? 'Close' : 'B✕'}
+          {job.kind === 'nurse' || job.kind === 'midwife' ? 'Close' : 'B✕'}
         </button>
       </div>
       <p className="win battle-hint">{job.hint}</p>
