@@ -1,16 +1,17 @@
 /**
- * Interactive anatomical simulations for all 6 Midwife stations:
+ * Interactive medical-atlas painterly simulations for all 6 Midwife stations:
  * 1. Perineal & Crown Control (hand on crowning head + pad guarding perineum)
  * 2. Nuchal Cord Check (finger sweep along the back & sides of the neck)
  * 3. Shoulder Delivery (hands-off external rotation + parietal grip + gentle down/up traction)
  * 4. Trunk & Lower Part Delivery (neck/shoulder support + trunk/legs cradle -> wrapped newborn)
- * 5. Clamp & Cut Cord (drag-and-drop clamps + scissors on centimetre ruler)
+ * 5. Clamp & Cut Cord (drag-and-drop clamps + scissors on medical-atlas centimetre ruler)
  * 6. Controlled Cord Traction (suprapubic counter-pressure + cord hold + gentle pull + twist dial)
  */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Dial, TractionStrip, useSpin } from '../bench/controls'
 import { toLocal } from '../bench/kit'
 import { plateSrc } from '../nurse/art'
+import { AtlasDefs, ClampAtlas } from '../nurse/clinicalArt'
 import { buzz, sfx } from '../sfx'
 import { CLAMP_PICTURE, MIN_CLAMP_CM, cmAt } from '../station/play'
 
@@ -18,22 +19,12 @@ type Done = Record<string, true>
 type Act = (id: string) => void
 type Warn = (text: string) => void
 
-const SKIN = '#e8b494'
-const SKIN_DARK = '#d89c7c'
-const SKIN_EDGE = '#8a5238'
-const MUCOSA = '#c4626a'
-const MUCOSA_DEEP = '#8a2e3a'
-const SCALP = '#c99a88'
-const HAIR = '#2d2019'
-const DRAPE = '#7ea6b5'
-const DRAPE_DARK = '#618998'
-const GLOVE = '#f2e8d2'
+const SKIN_EDGE = '#9c6648'
 const GLOVE_EDGE = '#9b8b68'
-const CORD = '#dce2ec'
-const CORD_STRIPE = '#adb7cc'
 const BLOOD = '#9a1020'
 
 function GloveHand({
+  p,
   x,
   y,
   angle = 0,
@@ -41,6 +32,7 @@ function GloveHand({
   pad = false,
   press = false,
 }: {
+  p: string
   x: number
   y: number
   angle?: number
@@ -48,70 +40,103 @@ function GloveHand({
   pad?: boolean
   press?: boolean
 }) {
-  const fill = press ? '#e5d4b0' : GLOVE
   return (
-    <g transform={`translate(${x} ${y}) rotate(${angle}) scale(${scale})`} pointerEvents="none">
+    <g transform={`translate(${x} ${y}) rotate(${angle}) scale(${scale})`} pointerEvents="none" filter={`url(#${p}-shadow)`}>
       {pad && (
         <g>
-          <rect x="-17" y="-34" width="34" height="16" rx="3" fill="#fcfbf7" stroke="#b5b2a4" strokeWidth="1" />
-          <path d="M-13 -29 h26 M-13 -25 h26 M-13 -21 h26" stroke="#d9d6ca" strokeWidth="0.8" />
+          <rect x="-18" y="-35" width="36" height="17" rx="4" fill="#fcfbf7" stroke="#b5b2a4" strokeWidth="1" />
+          <path d="M-13 -29 h26 M-13 -25 h26 M-13 -21 h26" stroke="#d9d6ca" strokeWidth="0.9" />
         </g>
       )}
-      <path d="M-11 4 Q-12 -6 -9 -10 L9 -10 Q12 -6 11 4 Q10 12 0 13 Q-10 12 -11 4 Z" fill={fill} stroke={GLOVE_EDGE} strokeWidth="0.9" />
+      <path
+        d="M-11 4 Q-12 -6 -9 -10 L9 -10 Q12 -6 11 4 Q10 12 0 13 Q-10 12 -11 4 Z"
+        fill={press ? '#e4d3ae' : `url(#${p}-glove)`}
+        stroke={GLOVE_EDGE}
+        strokeWidth="0.9"
+      />
       {[-7.2, -2.4, 2.4, 7.2].map((fx, i) => (
-        <rect key={fx} x={fx - 2.3} y={-10 - [13, 16, 15, 11][i]} width="4.6" height={[14, 17, 16, 12][i]} rx="2.3" fill={fill} stroke={GLOVE_EDGE} strokeWidth="0.8" />
+        <rect
+          key={fx}
+          x={fx - 2.3}
+          y={-10 - [13, 16, 15, 11][i]}
+          width="4.6"
+          height={[14, 17, 16, 12][i]}
+          rx="2.3"
+          fill={press ? '#e4d3ae' : `url(#${p}-glove)`}
+          stroke={GLOVE_EDGE}
+          strokeWidth="0.8"
+        />
       ))}
-      <path d="M-11 2 Q-17 -2 -18 -9 Q-17 -12 -14 -10 L-10 -4" fill={fill} stroke={GLOVE_EDGE} strokeWidth="0.8" />
+      <path d="M-11 2 Q-17 -2 -18 -9 Q-17 -12 -14 -10 L-10 -4" fill={press ? '#e4d3ae' : `url(#${p}-glove)`} stroke={GLOVE_EDGE} strokeWidth="0.8" />
     </g>
   )
 }
 
-function BabyHeadArt({ face = 0, r = 28 }: { face?: number; r?: number }) {
+function BabyHeadArt({ p, face = 0, r = 28 }: { p: string; face?: number; r?: number }) {
   return (
     <g>
-      <circle r={r} fill={SCALP} stroke={SKIN_EDGE} strokeWidth="1.2" />
+      <circle r={r} fill={`url(#${p}-skin)`} stroke={SKIN_EDGE} strokeWidth="1.1" />
       <path
-        d={`M${-r * 0.96} ${r * 0.12} Q${-r} ${-r * 1.05} 0 ${-r} Q${r} ${-r * 1.05} ${r * 0.96} ${r * 0.12} Q${r * 0.5} ${r * 0.42} 0 ${r * 0.38} Q${-r * 0.5} ${r * 0.42} ${-r * 0.96} ${r * 0.12} Z`}
-        fill={HAIR}
-        opacity="0.92"
+        d={`M${-r * 0.96} ${r * 0.14} Q${-r} ${-r * 1.06} 0 ${-r} Q${r} ${-r * 1.06} ${r * 0.96} ${r * 0.14} Q${r * 0.5} ${r * 0.42} 0 ${r * 0.38} Q${-r * 0.5} ${r * 0.42} ${-r * 0.96} ${r * 0.14} Z`}
+        fill={`url(#${p}-crown)`}
       />
-      {[-14, -7, 0, 7, 14].map((x) => (
-        <path key={x} d={`M${x * 0.9} ${-r * 0.84} q${x * 0.12} 10 ${x * 0.05} 22`} stroke="#4f3d32" strokeWidth="0.8" fill="none" />
+      {[-15, -9, -3, 3, 9, 15].map((x) => (
+        <path key={x} d={`M${x * 0.85} ${-r * 0.86} q${x * 0.16} 11 ${x * 0.06} 23`} stroke="#5a4538" strokeWidth="0.85" fill="none" opacity="0.62" />
       ))}
-      {/* Sagittal suture & posterior fontanelle */}
-      <path d={`M0 ${r * 0.28} L0 ${-r * 0.45} M0 ${-r * 0.45} L${-r * 0.42} ${-r * 0.8} M0 ${-r * 0.45} L${r * 0.42} ${-r * 0.8}`} stroke="#d8b8a0" strokeWidth="1.1" fill="none" opacity="0.7" />
-      <circle cy={-r * 0.45} r="1.8" fill="#d8b8a0" opacity="0.75" />
+      {/* Subtle sagittal suture & posterior fontanelle */}
+      <path d={`M0 ${r * 0.25} L0 ${-r * 0.45} M0 ${-r * 0.45} L${-r * 0.38} ${-r * 0.78} M0 ${-r * 0.45} L${r * 0.38} ${-r * 0.78}`} stroke="#c7a590" strokeWidth="0.9" fill="none" opacity="0.45" />
+      <ellipse cx={-r * 0.25} cy={-r * 0.4} rx={r * 0.26} ry={r * 0.16} fill="#ffffff" opacity="0.16" transform="rotate(-18)" />
       {face > 0 && (
         <g opacity={face}>
-          <path d={`M-12 ${r * 0.5} Q-7 ${r * 0.44} -3 ${r * 0.52} M12 ${r * 0.5} Q7 ${r * 0.44} 3 ${r * 0.52}`} stroke={SKIN_EDGE} strokeWidth="1" fill="none" />
-          <path d={`M-11 ${r * 0.62} q4 2 7 0 M11 ${r * 0.62} q-4 2 -7 0`} stroke="#5a3428" strokeWidth="1" fill="none" />
-          <ellipse cy={r * 0.74} rx="3.4" ry="2.6" fill="#d89a88" stroke={SKIN_EDGE} strokeWidth="0.7" />
-          <path d={`M-5 ${r * 0.88} q5 2.5 10 0`} stroke="#8a3a3a" strokeWidth="1.1" fill="none" />
-          <ellipse cx={-r * 0.98} cy="2" rx="3" ry="6" fill="#d8a890" stroke={SKIN_EDGE} strokeWidth="0.8" />
-          <ellipse cx={r * 0.98} cy="2" rx="3" ry="6" fill="#d8a890" stroke={SKIN_EDGE} strokeWidth="0.8" />
+          <path d={`M-11 ${r * 0.5} Q-7 ${r * 0.44} -3 ${r * 0.52} M11 ${r * 0.5} Q7 ${r * 0.44} 3 ${r * 0.52}`} stroke={SKIN_EDGE} strokeWidth="0.9" fill="none" />
+          <path d={`M-10 ${r * 0.62} q3.5 2 6.5 0 M10 ${r * 0.62} q-3.5 2 -6.5 0`} stroke="#5a3428" strokeWidth="1" fill="none" />
+          <ellipse cy={r * 0.74} rx="3.2" ry="2.4" fill="#d89a88" stroke={SKIN_EDGE} strokeWidth="0.6" />
+          <path d={`M-4.5 ${r * 0.88} q4.5 2.4 9 0`} stroke="#8a3a3a" strokeWidth="1" fill="none" />
+          <ellipse cx={-r * 0.98} cy="2" rx="2.8" ry="5.6" fill="#dfb094" stroke={SKIN_EDGE} strokeWidth="0.7" />
+          <ellipse cx={r * 0.98} cy="2" rx="2.8" ry="5.6" fill="#dfb094" stroke={SKIN_EDGE} strokeWidth="0.7" />
         </g>
       )}
     </g>
   )
 }
 
-function PerineumBackdrop({ open = 1, tear = false }: { open?: number; tear?: boolean }) {
+function PerineumBackdrop({ p, open = 1, tear = false }: { p: string; open?: number; tear?: boolean }) {
   const rx = 20 + open * 14
   const ry = 18 + open * 14
   return (
-    <g>
-      <rect width="240" height="180" fill={DRAPE} />
-      <ellipse cx="120" cy="108" rx="74" ry="74" fill={SKIN} stroke={SKIN_EDGE} strokeWidth="1" />
-      <path d="M0 10 Q56 32 54 102 Q52 152 28 180 L0 180 Z" fill={DRAPE_DARK} stroke="#4e7482" />
-      <path d="M240 10 Q184 32 186 102 Q188 152 212 180 L240 180 Z" fill={DRAPE_DARK} stroke="#4e7482" />
-      <ellipse cx="120" cy="36" rx="46" ry="20" fill={SKIN_DARK} />
-      <rect width="240" height="14" fill={DRAPE_DARK} />
-      <path d={`M120 ${86 - ry - 10} Q${120 - rx - 16} ${86 - ry} ${120 - rx - 12} 86 Q${120 - rx - 10} ${86 + ry} 120 ${86 + ry + 10}`} fill="none" stroke={SKIN_EDGE} strokeWidth="2" />
-      <path d={`M120 ${86 - ry - 10} Q${120 + rx + 16} ${86 - ry} ${120 + rx + 12} 86 Q${120 + rx + 10} ${86 + ry} 120 ${86 + ry + 10}`} fill="none" stroke={SKIN_EDGE} strokeWidth="2" />
-      <ellipse cx="120" cy="86" rx={rx} ry={ry} fill={MUCOSA} stroke={MUCOSA_DEEP} strokeWidth="1.2" />
-      <path d={`M${120 - rx * 0.75} ${86 + ry * 0.72} Q120 ${86 + ry + 16} ${120 + rx * 0.75} ${86 + ry * 0.72} Q120 ${86 + ry + 3} ${120 - rx * 0.75} ${86 + ry * 0.72} Z`} fill="#f5e7dc" opacity="0.68" />
+    <g filter={`url(#${p}-grain)`}>
+      <rect width="240" height="180" fill={`url(#${p}-drape)`} />
+      <path d="M0 0 Q42 48 34 180 L0 180 Z" fill={`url(#${p}-drape-fold)`} />
+      <path d="M240 0 Q198 48 206 180 L240 180 Z" fill={`url(#${p}-drape-fold)`} />
+      {/* Draped flexed thighs & central pelvic region */}
+      <path d="M-4 12 C42 8 68 38 70 90 C72 132 54 164 30 182 L-4 182 Z" fill={`url(#${p}-thigh-l)`} stroke="#9c684a" strokeWidth="0.8" />
+      <path d="M244 12 C198 8 172 38 170 90 C168 132 186 164 210 182 L244 182 Z" fill={`url(#${p}-thigh-r)`} stroke="#9c684a" strokeWidth="0.8" />
+      <path d="M-4 -2 L76 -2 C64 42 58 92 54 182 L-4 182 Z" fill={`url(#${p}-drape)`} stroke="#365d68" strokeWidth="1.2" />
+      <path d="M244 -2 L164 -2 C176 42 182 92 186 182 L244 182 Z" fill={`url(#${p}-drape)`} stroke="#365d68" strokeWidth="1.2" />
+      <path d="M22 4 Q34 70 28 176" stroke="#9ec9d4" strokeWidth="2" strokeOpacity="0.24" fill="none" />
+      <path d="M218 4 Q206 70 212 176" stroke="#9ec9d4" strokeWidth="2" strokeOpacity="0.24" fill="none" />
+      <path
+        d="M66 24 C88 12 152 12 174 24 C186 56 188 112 170 146 C152 164 88 164 70 146 C52 112 54 56 66 24 Z"
+        fill={`url(#${p}-skin)`}
+        stroke="#a87051"
+        strokeWidth="1"
+      />
+      {/* Upper & lower sterile drape hems */}
+      <path d="M44 -2 L196 -2 L188 26 Q120 34 52 26 Z" fill={`url(#${p}-drape)`} stroke="#365d68" strokeWidth="1.2" />
+      <path d="M52 152 Q120 162 188 152 L198 182 L42 182 Z" fill={`url(#${p}-drape)`} stroke="#365d68" strokeWidth="1.2" />
+
+      {/* Anatomical labia contour & introitus */}
+      <path d={`M120 ${86 - ry - 12} C${120 - rx - 18} ${86 - ry} ${120 - rx - 14} 86 ${120 - rx - 6} ${86 + ry + 6}`} fill="none" stroke="#a86f50" strokeWidth="1.3" opacity="0.7" />
+      <path d={`M120 ${86 - ry - 12} C${120 + rx + 18} ${86 - ry} ${120 + rx + 14} 86 ${120 + rx + 6} ${86 + ry + 6}`} fill="none" stroke="#a86f50" strokeWidth="1.3" opacity="0.7" />
+      <ellipse cx="120" cy="86" rx={rx} ry={ry} fill={`url(#${p}-mucosa)`} stroke="#8c303e" strokeWidth="1.2" />
+      {/* Stretched perineum */}
+      <path
+        d={`M${120 - rx * 0.78} ${86 + ry * 0.72} Q120 ${86 + ry + 18} ${120 + rx * 0.78} ${86 + ry * 0.72} Q120 ${86 + ry + 3} ${120 - rx * 0.78} ${86 + ry * 0.72} Z`}
+        fill={`url(#${p}-perineum-bulge)`}
+        opacity="0.88"
+      />
       {tear && <path d={`M118 ${86 + ry + 1} l2 6 l2 -4`} stroke={BLOOD} strokeWidth="1.4" fill="none" />}
-      <circle cx="120" cy="158" r="4.2" fill="#ad7560" stroke={SKIN_EDGE} />
+      <ellipse cx="120" cy="144" rx="5.5" ry="4.2" fill="#82423d" stroke="#a66454" strokeWidth="0.8" />
     </g>
   )
 }
@@ -143,60 +168,32 @@ export function CrownScene({ done, onAct }: { done: Done; onAct: Act }) {
     <div className="mw-stage">
       <div className="mw-canvas-wrap">
         <svg viewBox="0 0 240 180" role="img" aria-label="Crowning head and perineum: place one hand on the head and the other on the perineum.">
-          <PerineumBackdrop open={0.85 + ease * 0.15} tear={ease > 0.85} />
+          <AtlasDefs p="mwc" />
+          <PerineumBackdrop p="mwc" open={0.85 + ease * 0.15} tear={ease > 0.85} />
           <g transform={`translate(120 ${86 + ease * 10}) scale(${0.92 + ease * 0.14})`}>
-            <BabyHeadArt face={ease * 0.85} r={27} />
+            <BabyHeadArt p="mwc" face={ease * 0.85} r={27} />
           </g>
 
-          {/* Interactive target 1: Crowning Head */}
-          <g
-            onClick={() => onAct('crown-head')}
-            style={{ cursor: headOn ? 'default' : 'pointer' }}
-            role="button"
-            aria-label="Place one hand on the baby's head"
-          >
-            <circle
-              cx="120"
-              cy="82"
-              r="30"
-              fill={headOn ? 'rgba(29,107,69,0.08)' : 'rgba(180,83,9,0.16)'}
-              stroke={headOn ? '#1d6b45' : '#b45309'}
-              strokeWidth={headOn ? 1.5 : 2}
-              strokeDasharray={headOn ? undefined : '4 3'}
-            />
+          <g onClick={() => onAct('crown-head')} style={{ cursor: headOn ? 'default' : 'pointer' }} role="button" aria-label="Place one hand on the baby's head">
+            <circle cx="120" cy="82" r="30" fill={headOn ? 'rgba(29,107,69,0.08)' : 'rgba(180,83,9,0.16)'} stroke={headOn ? '#1d6b45' : '#b45309'} strokeWidth={headOn ? 1.5 : 2} strokeDasharray={headOn ? undefined : '4 3'} />
             {!headOn && (
-              <text x="120" y="45" textAnchor="middle" fontSize="8" fontWeight="700" fill="#7c2d12">
+              <text x="120" y="45" textAnchor="middle" fontSize="6.2" fontWeight="700" fill="#fffcf8">
                 1. TAP HEAD (FLEXION)
               </text>
             )}
           </g>
 
-          {/* Interactive target 2: Mother's Perineum */}
-          <g
-            onClick={() => onAct('crown-perineum')}
-            style={{ cursor: perineumOn ? 'default' : 'pointer' }}
-            role="button"
-            aria-label="Place the other hand on mother's perineum"
-          >
-            <ellipse
-              cx="120"
-              cy="132"
-              rx="34"
-              ry="16"
-              fill={perineumOn ? 'rgba(29,107,69,0.1)' : headOn ? 'rgba(180,83,9,0.2)' : 'rgba(255,255,255,0.12)'}
-              stroke={perineumOn ? '#1d6b45' : headOn ? '#b45309' : '#78716c'}
-              strokeWidth={headOn && !perineumOn ? 2 : 1.4}
-              strokeDasharray={perineumOn ? undefined : '4 3'}
-            />
+          <g onClick={() => onAct('crown-perineum')} style={{ cursor: perineumOn ? 'default' : 'pointer' }} role="button" aria-label="Place the other hand on mother's perineum">
+            <ellipse cx="120" cy="132" rx="34" ry="15" fill={perineumOn ? 'rgba(29,107,69,0.1)' : headOn ? 'rgba(180,83,9,0.2)' : 'rgba(255,255,255,0.14)'} stroke={perineumOn ? '#1d6b45' : headOn ? '#b45309' : '#78716c'} strokeWidth={headOn && !perineumOn ? 2 : 1.4} strokeDasharray={perineumOn ? undefined : '4 3'} />
             {!perineumOn && (
-              <text x="120" y="135" textAnchor="middle" fontSize="7.5" fontWeight="700" fill={headOn ? '#7c2d12' : '#44403c'}>
+              <text x="120" y="135" textAnchor="middle" fontSize="5.8" fontWeight="700" fill={headOn ? '#7c2d12' : '#44403c'}>
                 2. GUARD PERINEUM
               </text>
             )}
           </g>
 
-          {headOn && <GloveHand x={120} y={44 + ease * 4} angle={180} scale={0.9} press={ease > 0.1} />}
-          {perineumOn && <GloveHand x={120} y={162 + ease * 4} angle={0} scale={0.95} pad press={ease > 0.1} />}
+          {headOn && <GloveHand p="mwc" x={120} y={44 + ease * 4} angle={180} scale={0.9} press={ease > 0.1} />}
+          {perineumOn && <GloveHand p="mwc" x={120} y={160 + ease * 4} angle={0} scale={0.95} pad press={ease > 0.1} />}
         </svg>
         <div className="mw-hud-bar">
           <span>CROWN CONTROL</span>
@@ -217,8 +214,7 @@ export function NuchalScene({ done, onAct }: { done: Done; onAct: Act }) {
   const acc = useRef(0)
 
   useEffect(() => {
-    if (!checked) return
-    if (sweep >= 1) return
+    if (!checked || sweep >= 1) return
     let raf = 0
     const start = sweep
     const t0 = performance.now()
@@ -276,39 +272,27 @@ export function NuchalScene({ done, onAct }: { done: Done; onAct: Act }) {
           onPointerCancel={onUp}
           style={{ cursor: checked ? 'default' : 'grab' }}
         >
-          <PerineumBackdrop open={0.7} />
-          {/* Neck sweep track around back and sides */}
-          <circle cx="120" cy="92" r="40" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="8" strokeDasharray="5 4" />
-          <circle
-            cx="120"
-            cy="92"
-            r="40"
-            fill="none"
-            stroke={checked ? '#1d6b45' : '#b45309'}
-            strokeWidth="7"
-            strokeLinecap="round"
-            strokeDasharray={`${sweep * 251} 260`}
-            transform="rotate(-140 120 92)"
-          />
-          {/* Delivered head facing down */}
+          <AtlasDefs p="mwn" />
+          <PerineumBackdrop p="mwn" open={0.7} />
+          <circle cx="120" cy="92" r="40" fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth="8" strokeDasharray="5 4" />
+          <circle cx="120" cy="92" r="40" fill="none" stroke={checked ? '#1d6b45' : '#b45309'} strokeWidth="7" strokeLinecap="round" strokeDasharray={`${sweep * 251} 260`} transform="rotate(-140 120 92)" />
           <g transform="translate(120 92)">
-            <BabyHeadArt face={1} r={30} />
+            <BabyHeadArt p="mwn" face={1} r={30} />
           </g>
-          {/* Gloved examining fingers sweeping the neck */}
-          <g transform={`translate(${fx} ${fy}) rotate(${angleDeg + 90})`} pointerEvents="none">
-            <rect x="-5" y="-12" width="4.5" height="18" rx="2.2" fill={GLOVE} stroke={GLOVE_EDGE} strokeWidth="0.9" />
-            <rect x="0.5" y="-10" width="4.5" height="16" rx="2.2" fill={GLOVE} stroke={GLOVE_EDGE} strokeWidth="0.9" />
-            <circle cx="0" cy="8" r="6" fill={GLOVE} stroke={GLOVE_EDGE} strokeWidth="0.9" />
+          <g transform={`translate(${fx} ${fy}) rotate(${angleDeg + 90})`} pointerEvents="none" filter="url(#mwn-shadow)">
+            <rect x="-5" y="-12" width="4.5" height="18" rx="2.2" fill="url(#mwn-glove)" stroke={GLOVE_EDGE} strokeWidth="0.9" />
+            <rect x="0.5" y="-10" width="4.5" height="16" rx="2.2" fill="url(#mwn-glove)" stroke={GLOVE_EDGE} strokeWidth="0.9" />
+            <circle cx="0" cy="8" r="6" fill="url(#mwn-glove)" stroke={GLOVE_EDGE} strokeWidth="0.9" />
           </g>
           {!checked && (
-            <text x="120" y="26" textAnchor="middle" fontSize="5.4" fontWeight="700" fill="#fffcf8">
+            <text x="120" y="24" textAnchor="middle" fontSize="5.4" fontWeight="700" fill="#fffcf8">
               SWEEP FINGERS AROUND NECK ({Math.round(sweep * 100)}%)
             </text>
           )}
           {checked && (
             <g>
-              <rect x="14" y="13" width="212" height="20" rx="10" fill="#1d6b45" />
-              <text x="120" y="26" textAnchor="middle" fontSize="5.4" fontWeight="700" fill="#fff">
+              <rect x="14" y="11" width="212" height="20" rx="10" fill="#1d6b45" />
+              <text x="120" y="24" textAnchor="middle" fontSize="5.4" fontWeight="700" fill="#fff">
                 ✓ CLEAR · NO NUCHAL CORD FELT
               </text>
             </g>
@@ -394,13 +378,11 @@ export function ShouldersScene({ done, onAct, onWarn }: { done: Done; onAct: Act
       }
       return
     }
-    if (!postDone) {
-      if (f < -0.15) {
-        const next = Math.min(1, postRef.current + dt / 1.1)
-        postRef.current = next
-        setPostProg(next)
-        if (next >= 1) onAct('shoulders-up')
-      }
+    if (!postDone && f < -0.15) {
+      const next = Math.min(1, postRef.current + dt / 1.1)
+      postRef.current = next
+      setPostProg(next)
+      if (next >= 1) onAct('shoulders-up')
     }
   }
 
@@ -409,15 +391,10 @@ export function ShouldersScene({ done, onAct, onWarn }: { done: Done; onAct: Act
       <div className="mw-flex-row">
         <div className="mw-canvas-wrap">
           <svg viewBox="0 0 240 180" role="img" aria-label="Shoulder delivery simulation: external rotation, parietal grip, downward then upward gentle traction.">
-            <PerineumBackdrop open={0.8} />
-            {/* Emerging shoulders */}
-            {antProg > 0.25 && (
-              <ellipse cx="120" cy={72 + yShift * 0.5} rx="22" ry="12" fill={SKIN} stroke={SKIN_EDGE} strokeWidth="1" opacity={antProg} />
-            )}
-            {postProg > 0.25 && (
-              <ellipse cx="120" cy={112 + yShift * 0.5} rx="22" ry="12" fill={SKIN} stroke={SKIN_EDGE} strokeWidth="1" opacity={postProg} />
-            )}
-            {/* Head rotating 0 -> 90 deg and shifting with traction */}
+            <AtlasDefs p="mws" />
+            <PerineumBackdrop p="mws" open={0.8} />
+            {antProg > 0.25 && <ellipse cx="120" cy={72 + yShift * 0.5} rx="22" ry="12" fill="url(#mws-skin)" stroke={SKIN_EDGE} strokeWidth="1" opacity={antProg} />}
+            {postProg > 0.25 && <ellipse cx="120" cy={112 + yShift * 0.5} rx="22" ry="12" fill="url(#mws-skin)" stroke={SKIN_EDGE} strokeWidth="1" opacity={postProg} />}
             <g
               transform={`translate(120 ${90 + yShift}) rotate(${angle})`}
               onClick={() => {
@@ -426,7 +403,7 @@ export function ShouldersScene({ done, onAct, onWarn }: { done: Done; onAct: Act
               }}
               style={{ cursor: !handsOn ? 'pointer' : 'default' }}
             >
-              <BabyHeadArt face={1} r={28} />
+              <BabyHeadArt p="mws" face={1} r={28} />
               {turned && !handsOn && (
                 <>
                   <circle cx="0" cy="-34" r="9" fill="rgba(180,83,9,0.22)" stroke="#b45309" strokeWidth="1.5" strokeDasharray="3 2" />
@@ -434,26 +411,24 @@ export function ShouldersScene({ done, onAct, onWarn }: { done: Done; onAct: Act
                 </>
               )}
             </g>
-            {/* Both hands on either side of the head (parietal bones) */}
             {handsOn && (
               <>
-                <GloveHand x={120} y={48 + yShift} angle={180} scale={0.88} press={Math.abs(force) > 0.15} />
-                <GloveHand x={120} y={132 + yShift} angle={0} scale={0.88} press={Math.abs(force) > 0.15} />
+                <GloveHand p="mws" x={120} y={48 + yShift} angle={180} scale={0.88} press={Math.abs(force) > 0.15} />
+                <GloveHand p="mws" x={120} y={132 + yShift} angle={0} scale={0.88} press={Math.abs(force) > 0.15} />
               </>
             )}
-            {/* Visual traction direction cue */}
             {handsOn && !antDone && (
               <g pointerEvents="none">
-                <path d="M188 74 L188 106 M182 99 L188 107 L194 99" stroke="#1d6b45" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-                <text x="188" y="68" textAnchor="middle" fontSize="7" fontWeight="700" fill="#145c3a">
+                <path d="M192 74 L192 106 M186 99 L192 107 L198 99" stroke="#1d6b45" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+                <text x="192" y="68" textAnchor="middle" fontSize="6.2" fontWeight="700" fill="#fffcf8">
                   DOWN
                 </text>
               </g>
             )}
             {antDone && !postDone && (
               <g pointerEvents="none">
-                <path d="M188 106 L188 74 M182 81 L188 73 L194 81" stroke="#1d6b45" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-                <text x="188" y="118" textAnchor="middle" fontSize="7" fontWeight="700" fill="#145c3a">
+                <path d="M192 106 L192 74 M186 81 L192 73 L198 81" stroke="#1d6b45" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+                <text x="192" y="118" textAnchor="middle" fontSize="6.2" fontWeight="700" fill="#fffcf8">
                   UP
                 </text>
               </g>
@@ -474,15 +449,7 @@ export function ShouldersScene({ done, onAct, onWarn }: { done: Done; onAct: Act
             </b>
           </div>
         </div>
-        <TractionStrip
-          up
-          testId="midwife-shoulders-traction"
-          disabled={!handsOn || postDone}
-          labelDown="DOWN"
-          labelUp="UP"
-          onEnd={() => setForce(0)}
-          onTick={handleTraction}
-        />
+        <TractionStrip up testId="midwife-shoulders-traction" disabled={!handsOn || postDone} labelDown="DOWN" labelUp="UP" onEnd={() => setForce(0)} onTick={handleTraction} />
       </div>
     </div>
   )
@@ -511,58 +478,38 @@ export function TrunkScene({ done, onAct }: { done: Done; onAct: Act }) {
     <div className="mw-stage">
       <div className="mw-canvas-wrap">
         <svg viewBox="0 0 240 180" role="img" aria-label="Trunk and lower body delivery: support neck and shoulder, then cradle trunk and legs.">
-          <PerineumBackdrop open={0.75} />
-          {/* Emerging newborn body */}
-          <g>
-            <ellipse cx="120" cy="116" rx="22" ry="30" fill="#dba99e" stroke={SKIN_EDGE} strokeWidth="1.2" />
-            <ellipse cx="96" cy="108" rx="6" ry="14" fill="#dba99e" stroke={SKIN_EDGE} strokeWidth="1" transform="rotate(25 96 108)" />
-            <ellipse cx="144" cy="108" rx="6" ry="14" fill="#dba99e" stroke={SKIN_EDGE} strokeWidth="1" transform="rotate(-25 144 108)" />
-            <ellipse cx="106" cy="144" rx="7" ry="14" fill="#dba99e" stroke={SKIN_EDGE} strokeWidth="1" transform="rotate(-14 106 144)" />
-            <ellipse cx="134" cy="144" rx="7" ry="14" fill="#dba99e" stroke={SKIN_EDGE} strokeWidth="1" transform="rotate(14 134 144)" />
+          <AtlasDefs p="mwt" />
+          <PerineumBackdrop p="mwt" open={0.75} />
+          <g filter="url(#mwt-shadow)">
+            <ellipse cx="120" cy="116" rx="22" ry="30" fill="url(#mwt-skin)" stroke={SKIN_EDGE} strokeWidth="1.1" />
+            <ellipse cx="96" cy="108" rx="6" ry="14" fill="url(#mwt-skin)" stroke={SKIN_EDGE} strokeWidth="0.9" transform="rotate(25 96 108)" />
+            <ellipse cx="144" cy="108" rx="6" ry="14" fill="url(#mwt-skin)" stroke={SKIN_EDGE} strokeWidth="0.9" transform="rotate(-25 144 108)" />
+            <ellipse cx="106" cy="144" rx="7" ry="14" fill="url(#mwt-skin)" stroke={SKIN_EDGE} strokeWidth="0.9" transform="rotate(-14 106 144)" />
+            <ellipse cx="134" cy="144" rx="7" ry="14" fill="url(#mwt-skin)" stroke={SKIN_EDGE} strokeWidth="0.9" transform="rotate(14 134 144)" />
             <g transform="translate(120 72) rotate(90)">
-              <BabyHeadArt face={1} r={24} />
+              <BabyHeadArt p="mwt" face={1} r={24} />
             </g>
           </g>
 
-          {/* Target 1: Neck & Shoulder support */}
           <g onClick={() => onAct('trunk-neck')} style={{ cursor: neckOn ? 'default' : 'pointer' }}>
-            <ellipse
-              cx="120"
-              cy="92"
-              rx="32"
-              ry="14"
-              fill={neckOn ? 'rgba(29,107,69,0.12)' : 'rgba(180,83,9,0.18)'}
-              stroke={neckOn ? '#1d6b45' : '#b45309'}
-              strokeWidth="1.8"
-              strokeDasharray={neckOn ? undefined : '4 3'}
-            />
+            <ellipse cx="120" cy="92" rx="32" ry="14" fill={neckOn ? 'rgba(29,107,69,0.12)' : 'rgba(180,83,9,0.18)'} stroke={neckOn ? '#1d6b45' : '#b45309'} strokeWidth="1.8" strokeDasharray={neckOn ? undefined : '4 3'} />
             {!neckOn && (
-              <text x="120" y="42" textAnchor="middle" fontSize="8" fontWeight="700" fill="#fffcf8">
+              <text x="120" y="38" textAnchor="middle" fontSize="6" fontWeight="700" fill="#fffcf8">
                 1. SUPPORT NECK &amp; SHOULDER
               </text>
             )}
           </g>
 
-          {/* Target 2: Trunk & Legs cradle */}
           <g onClick={() => onAct('trunk-body')} style={{ cursor: bodyOn ? 'default' : 'pointer' }}>
-            <ellipse
-              cx="120"
-              cy="132"
-              rx="34"
-              ry="22"
-              fill={bodyOn ? 'rgba(29,107,69,0.12)' : neckOn ? 'rgba(180,83,9,0.2)' : 'rgba(255,255,255,0.12)'}
-              stroke={bodyOn ? '#1d6b45' : neckOn ? '#b45309' : '#78716c'}
-              strokeWidth="1.8"
-              strokeDasharray={bodyOn ? undefined : '4 3'}
-            />
+            <ellipse cx="120" cy="132" rx="34" ry="22" fill={bodyOn ? 'rgba(29,107,69,0.12)' : neckOn ? 'rgba(180,83,9,0.2)' : 'rgba(255,255,255,0.12)'} stroke={bodyOn ? '#1d6b45' : neckOn ? '#b45309' : '#78716c'} strokeWidth="1.8" strokeDasharray={bodyOn ? undefined : '4 3'} />
             {!bodyOn && (
-              <text x="120" y="136" textAnchor="middle" fontSize="7.5" fontWeight="700" fill={neckOn ? '#7c2d12' : '#44403c'}>
+              <text x="120" y="135" textAnchor="middle" fontSize="5.8" fontWeight="700" fill={neckOn ? '#7c2d12' : '#44403c'}>
                 2. CRADLE TRUNK &amp; LEGS
               </text>
             )}
           </g>
 
-          {neckOn && <GloveHand x={82} y={88} angle={65} scale={0.88} />}
+          {neckOn && <GloveHand p="mwt" x={82} y={88} angle={65} scale={0.88} />}
         </svg>
         <div className="mw-hud-bar">
           <span>TRUNK &amp; LEGS</span>
@@ -573,11 +520,11 @@ export function TrunkScene({ done, onAct }: { done: Done; onAct: Act }) {
   )
 }
 
-/* ================================================================ Station 5: Clamp & Cut Cord (Drag & Drop Game) */
+/* ================================================================ Station 5: Clamp & Cut Cord (Medical-Atlas Ruler + Drag & Drop) */
 
 function IvoryClamp({ x, y, bad = false }: { x: number; y: number; bad?: boolean }) {
-  const fill = bad ? '#9a1020' : '#f3efe4'
-  const edge = bad ? '#6a0c16' : '#c4b89a'
+  const fill = bad ? '#9a1020' : '#f5f0e2'
+  const edge = bad ? '#6a0c16' : '#b5a584'
   return (
     <g style={{ pointerEvents: 'none' }}>
       <rect x={x - 7} y={y - 17} width="14" height="34" rx="3" fill={fill} stroke={edge} strokeWidth="1.5" />
@@ -699,11 +646,12 @@ export function ClampScene({
     <div className="mw-stage">
       <figure className="nurse-shot">
         <div className="nurse-plate-frame" data-testid="midwife-clamp-picture">
-          <img src={plateSrc('clamp')} alt="The umbilical cord, with a centimetre ruler from the umbilicus." draggable={false} />
           <svg
             ref={svg}
             viewBox={`0 0 ${p.w} ${p.h}`}
-            className="nurse-hotspots"
+            className="block h-full w-full select-none"
+            role="img"
+            aria-label="Umbilical cord and centimetre ruler from the baby's umbilicus."
             onPointerMove={(e) => {
               const pt = toLocal(svg.current, e)
               setHoverCm(pt ? cmAt(pt.x, pt.y) : null)
@@ -726,14 +674,15 @@ export function ClampScene({
               }
             }}
           >
-            {/* Safe 2.5cm zone indicator before first clamp */}
+            <ClampAtlas prefix="clmp" />
+
             {!nearDone && (
               <rect
                 x={p.umbilicusX + MIN_CLAMP_CM * p.pxPerCm}
                 y={p.cordY - 12}
-                width={p.w - (p.umbilicusX + MIN_CLAMP_CM * p.pxPerCm) - 10}
+                width={p.w - (p.umbilicusX + MIN_CLAMP_CM * p.pxPerCm) - 6}
                 height="24"
-                rx="6"
+                rx="5"
                 fill="rgba(29,107,69,0.12)"
                 stroke="#1d6b45"
                 strokeWidth="1"
@@ -742,56 +691,32 @@ export function ClampScene({
               />
             )}
 
-            {/* Highlighted cut zone between clamps */}
             {nearDone && farDone && !cutDone && clamp1X !== null && clamp2X !== null && (
               <g pointerEvents="none">
                 <rect x={clamp1X + 9} y={p.cordY - 13} width={Math.max(10, clamp2X - clamp1X - 18)} height="26" rx="4" fill="rgba(180,83,9,0.22)" stroke="#b45309" strokeWidth="1.2" strokeDasharray="3 2" />
-                <text x={(clamp1X + clamp2X) / 2} y={p.cordY - 17} textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#92400e">
+                <text x={(clamp1X + clamp2X) / 2} y={p.cordY - 17} textAnchor="middle" fontSize="5.6" fontWeight="700" fill="#92400e">
                   CUT HERE ✂
                 </text>
               </g>
             )}
 
-            {/* Clean cut visual gap */}
             {cutDone && cutX !== null && (
               <g pointerEvents="none">
-                <rect x={cutX - 4} y={p.cordY - 10} width="8" height="20" fill="#fbf9f4" />
+                <rect x={cutX - 4} y={p.cordY - 10} width="8" height="20" fill="#f3ecde" />
                 <line x1={cutX - 4} y1={p.cordY - 8} x2={cutX - 4} y2={p.cordY + 8} stroke="#6b7280" strokeWidth="1.2" />
                 <line x1={cutX + 4} y1={p.cordY - 8} x2={cutX + 4} y2={p.cordY + 8} stroke="#6b7280" strokeWidth="1.2" />
-                <text x={cutX} y={p.cordY - 18} textAnchor="middle" fontSize="7" fontWeight="700" fill="#1d6b45">
+                <rect x={Math.min(p.w - 86, Math.max(106, cutX - 42))} y={14} width="84" height="14" rx="7" fill="#1d6b45" />
+                <text x={Math.min(p.w - 44, Math.max(148, cutX))} y={23.5} textAnchor="middle" fontSize="5.2" fontWeight="700" fill="#ffffff">
                   ✓ CLEAN CUT
                 </text>
               </g>
             )}
 
-            {/* Live ruler guide on hover/drag */}
             {hoverCm !== null && !cutDone && (
               <g pointerEvents="none">
-                <line
-                  x1={p.umbilicusX + hoverCm * p.pxPerCm}
-                  y1={p.cordY - 22}
-                  x2={p.umbilicusX + hoverCm * p.pxPerCm}
-                  y2={p.cordY + 22}
-                  stroke={hoverCm < MIN_CLAMP_CM && !nearDone ? '#9a1020' : '#1d6b45'}
-                  strokeWidth="1.2"
-                  strokeDasharray="2 2"
-                />
-                <rect
-                  x={Math.min(p.w - 44, Math.max(4, p.umbilicusX + hoverCm * p.pxPerCm - 20))}
-                  y={16}
-                  width="40"
-                  height="13"
-                  rx="4"
-                  fill={hoverCm < MIN_CLAMP_CM && !nearDone ? '#9a1020' : '#1d6b45'}
-                />
-                <text
-                  x={Math.min(p.w - 24, Math.max(24, p.umbilicusX + hoverCm * p.pxPerCm))}
-                  y={25}
-                  textAnchor="middle"
-                  fontSize="6.5"
-                  fontWeight="700"
-                  fill="#fff"
-                >
+                <line x1={p.umbilicusX + hoverCm * p.pxPerCm} y1={p.cordY - 22} x2={p.umbilicusX + hoverCm * p.pxPerCm} y2={p.cordY + 22} stroke={hoverCm < MIN_CLAMP_CM && !nearDone ? '#9a1020' : '#1d6b45'} strokeWidth="1.2" strokeDasharray="2 2" />
+                <rect x={Math.min(p.w - 46, Math.max(4, p.umbilicusX + hoverCm * p.pxPerCm - 23))} y={12} width="46" height="13" rx="4" fill={hoverCm < MIN_CLAMP_CM && !nearDone ? '#9a1020' : '#1d6b45'} />
+                <text x={Math.min(p.w - 23, Math.max(27, p.umbilicusX + hoverCm * p.pxPerCm))} y={21} textAnchor="middle" fontSize="5.4" fontWeight="700" fill="#fff">
                   {hoverCm.toFixed(1)} cm
                 </text>
               </g>
@@ -803,35 +728,16 @@ export function ClampScene({
         </div>
       </figure>
 
-      {/* Drag-and-drop Instrument Tray */}
       <div className="mw-tray">
-        <button
-          type="button"
-          className="mw-tool"
-          data-on={nearDone || undefined}
-          data-active={activeTool === 'near' || undefined}
-          onPointerDown={(e) => !nearDone && startDrag('near', e)}
-        >
+        <button type="button" className="mw-tool" data-on={nearDone || undefined} data-active={activeTool === 'near' || undefined} onPointerDown={(e) => !nearDone && startDrag('near', e)}>
           <b>1. Cord Clamp</b>
           <small>{nearDone && clamp1Cm !== null ? `✓ At ${clamp1Cm.toFixed(1)} cm` : 'Drag ≥ 2.5 cm'}</small>
         </button>
-        <button
-          type="button"
-          className="mw-tool"
-          data-on={farDone || undefined}
-          data-active={activeTool === 'far' || undefined}
-          onPointerDown={(e) => !farDone && startDrag('far', e)}
-        >
+        <button type="button" className="mw-tool" data-on={farDone || undefined} data-active={activeTool === 'far' || undefined} onPointerDown={(e) => !farDone && startDrag('far', e)}>
           <b>2. Second Clamp</b>
           <small>{farDone ? '✓ Placed further' : 'Drag further apart'}</small>
         </button>
-        <button
-          type="button"
-          className="mw-tool"
-          data-on={cutDone || undefined}
-          data-active={activeTool === 'cut' || undefined}
-          onPointerDown={(e) => !cutDone && startDrag('cut', e)}
-        >
+        <button type="button" className="mw-tool" data-on={cutDone || undefined} data-active={activeTool === 'cut' || undefined} onPointerDown={(e) => !cutDone && startDrag('cut', e)}>
           <b>3. Cord Scissors</b>
           <small>{cutDone ? '✓ Clean cut!' : 'Drag between clamps'}</small>
         </button>
@@ -908,89 +814,67 @@ export function CctScene({ done, onAct, onWarn }: { done: Done; onAct: Act; onWa
       <div className="mw-flex-row">
         <div className="mw-canvas-wrap">
           <svg viewBox="0 0 240 180" role="img" aria-label="Controlled cord traction: counter-pressure on lower abdomen, hold cord, gentle pull, twist placenta out.">
-            <rect width="240" height="180" fill={DRAPE} />
-            {/* Suprapubic lower abdomen */}
-            <ellipse cx="120" cy="48" rx="68" ry="38" fill={SKIN} stroke={SKIN_EDGE} strokeWidth="1" />
-            <ellipse cx="120" cy="40" rx="28" ry="18" fill={SKIN_DARK} opacity="0.65" />
-            {/* Vulva / introitus */}
-            <ellipse cx="120" cy="112" rx="56" ry="44" fill={SKIN} stroke={SKIN_EDGE} strokeWidth="1" />
-            <ellipse cx="120" cy="108" rx="22" ry="18" fill={MUCOSA} stroke={MUCOSA_DEEP} strokeWidth="1.2" />
+            <AtlasDefs p="mwcct" />
+            <g filter="url(#mwcct-grain)">
+              <rect width="240" height="180" fill="url(#mwcct-drape)" />
+              <path d="M0 0 Q42 50 32 180 L0 180 Z" fill="url(#mwcct-drape-fold)" />
+              <path d="M240 0 Q198 50 208 180 L240 180 Z" fill="url(#mwcct-drape-fold)" />
+              {/* Lower suprapubic abdomen */}
+              <ellipse cx="120" cy="46" rx="70" ry="38" fill="url(#mwcct-skin)" stroke={SKIN_EDGE} strokeWidth="1" />
+              <ellipse cx="120" cy="39" rx="28" ry="18" fill="#c7646d" opacity="0.24" />
+              {/* Sterile drape divider */}
+              <path d="M40 72 Q120 82 200 72 L205 84 Q120 94 35 84 Z" fill="url(#mwcct-drape)" stroke="#365d68" strokeWidth="1" />
+              {/* Draped vulva / introitus */}
+              <ellipse cx="120" cy="118" rx="58" ry="44" fill="url(#mwcct-skin)" stroke={SKIN_EDGE} strokeWidth="1" />
+              <ellipse cx="120" cy="110" rx="22" ry="18" fill="url(#mwcct-mucosa)" stroke="#8c303e" strokeWidth="1.2" />
 
-            {/* Target 1: Suprapubic counter-pressure */}
-            <g onClick={() => onAct('cct-guard')} style={{ cursor: guarded ? 'default' : 'pointer' }}>
-              <ellipse
-                cx="120"
-                cy="42"
-                rx="34"
-                ry="16"
-                fill={guarded ? 'rgba(29,107,69,0.12)' : 'rgba(180,83,9,0.18)'}
-                stroke={guarded ? '#1d6b45' : '#b45309'}
-                strokeWidth="1.8"
-                strokeDasharray={guarded ? undefined : '4 3'}
-              />
-              {!guarded && (
-                <text x="120" y="45" textAnchor="middle" fontSize="7" fontWeight="700" fill="#7c2d12">
-                  1. COUNTER-PRESSURE
-                </text>
+              {/* Target 1: Suprapubic counter-pressure */}
+              <g onClick={() => onAct('cct-guard')} style={{ cursor: guarded ? 'default' : 'pointer' }}>
+                <ellipse cx="120" cy="42" rx="36" ry="16" fill={guarded ? 'rgba(29,107,69,0.12)' : 'rgba(180,83,9,0.18)'} stroke={guarded ? '#1d6b45' : '#b45309'} strokeWidth="1.8" strokeDasharray={guarded ? undefined : '4 3'} />
+                {!guarded && (
+                  <text x="120" y="45" textAnchor="middle" fontSize="5.4" fontWeight="700" fill="#7c2d12">
+                    1. COUNTER-PRESSURE
+                  </text>
+                )}
+              </g>
+              {guarded && (
+                <g>
+                  <GloveHand p="mwcct" x={120} y={48} angle={0} scale={0.82} press={force > 0.15} />
+                  <path d="M120 22 L120 12 M116 16 L120 11 L124 16" stroke="#1d6b45" strokeWidth="1.8" fill="none" />
+                </g>
+              )}
+
+              {/* Pearly spiraled umbilical cord */}
+              <path d={`M120 108 Q${122 + force * 3} ${130 + descent * 12} 120 ${154 + descent * 14}`} stroke="url(#mwcct-cord)" strokeWidth="6.5" strokeLinecap="round" fill="none" />
+              <path d={`M119 110 Q${124 + force * 2} ${132 + descent * 10} 118 ${152 + descent * 12}`} stroke="#854e63" strokeWidth="1.3" strokeOpacity="0.48" fill="none" />
+
+              {/* Emerging lobulated placenta */}
+              {descent > 0.15 && (
+                <g transform={`translate(120 ${108 + descent * 34}) rotate(${twistDeg})`} filter="url(#mwcct-shadow)">
+                  <circle r={12 + descent * 14} fill="url(#mwcct-placenta)" stroke="#521218" strokeWidth="1.4" />
+                  <circle cx="-5" cy="-4" r="5.5" fill="url(#mwcct-cotyledon)" opacity="0.72" />
+                  <circle cx="6" cy="3" r="6" fill="url(#mwcct-cotyledon)" opacity="0.68" />
+                  <circle cx="-3" cy="6" r="4.8" fill="url(#mwcct-cotyledon)" opacity="0.7" />
+                </g>
+              )}
+
+              {/* Target 2: Hold cord near vaginal opening */}
+              <g onClick={() => onAct('cct-cord')} style={{ cursor: cordHeld ? 'default' : 'pointer' }}>
+                <rect x="96" y="120" width="48" height="28" rx="10" fill={cordHeld ? 'rgba(29,107,69,0.12)' : guarded ? 'rgba(180,83,9,0.18)' : 'rgba(255,255,255,0.12)'} stroke={cordHeld ? '#1d6b45' : guarded ? '#b45309' : '#78716c'} strokeWidth="1.6" strokeDasharray={cordHeld ? undefined : '4 3'} />
+                {!cordHeld && (
+                  <text x="120" y="136" textAnchor="middle" fontSize="5.4" fontWeight="700" fill={guarded ? '#7c2d12' : '#44403c'}>
+                    2. HOLD CORD
+                  </text>
+                )}
+              </g>
+              {cordHeld && !pulled && <GloveHand p="mwcct" x={150} y={138 + descent * 12} angle={-60} scale={0.8} press={force > 0.15} />}
+              {pulled && (
+                <>
+                  <GloveHand p="mwcct" x={86} y={142} angle={55} scale={0.8} />
+                  <GloveHand p="mwcct" x={154} y={142} angle={-55} scale={0.8} />
+                </>
               )}
             </g>
-            {guarded && (
-              <g>
-                <GloveHand x={120} y={48} angle={0} scale={0.82} press={force > 0.15} />
-                <path d="M120 22 L120 12 M116 16 L120 11 L124 16" stroke="#1d6b45" strokeWidth="1.8" fill="none" />
-              </g>
-            )}
-
-            {/* Umbilical cord lengthening & placenta descending */}
-            <path
-              d={`M120 106 Q${122 + force * 3} ${128 + descent * 12} 120 ${152 + descent * 14}`}
-              stroke={CORD}
-              strokeWidth="6"
-              fill="none"
-            />
-            <path
-              d={`M120 106 Q${122 + force * 3} ${128 + descent * 12} 120 ${152 + descent * 14}`}
-              stroke={CORD_STRIPE}
-              strokeWidth="6"
-              strokeDasharray="2 4"
-              fill="none"
-            />
-            {/* Emerging placenta */}
-            {descent > 0.15 && (
-              <g transform={`translate(120 ${106 + descent * 34}) rotate(${twistDeg})`}>
-                <circle r={12 + descent * 14} fill="#8f242c" stroke="#5b141a" strokeWidth="1.4" />
-                <circle cx="-5" cy="-4" r="5" fill="#a8333c" opacity="0.65" />
-                <circle cx="6" cy="3" r="6" fill="#a8333c" opacity="0.6" />
-                <circle cx="-3" cy="6" r="4.5" fill="#731a21" opacity="0.7" />
-              </g>
-            )}
-
-            {/* Target 2: Hold cord near vaginal opening */}
-            <g onClick={() => onAct('cct-cord')} style={{ cursor: cordHeld ? 'default' : 'pointer' }}>
-              <rect
-                x="98"
-                y="118"
-                width="44"
-                height="28"
-                rx="10"
-                fill={cordHeld ? 'rgba(29,107,69,0.12)' : guarded ? 'rgba(180,83,9,0.18)' : 'rgba(255,255,255,0.1)'}
-                stroke={cordHeld ? '#1d6b45' : guarded ? '#b45309' : '#78716c'}
-                strokeWidth="1.6"
-                strokeDasharray={cordHeld ? undefined : '4 3'}
-              />
-              {!cordHeld && (
-                <text x="120" y="135" textAnchor="middle" fontSize="6.8" fontWeight="700" fill={guarded ? '#7c2d12' : '#44403c'}>
-                  2. HOLD CORD
-                </text>
-              )}
-            </g>
-            {cordHeld && !pulled && <GloveHand x={150} y={136 + descent * 12} angle={-60} scale={0.8} press={force > 0.15} />}
-            {pulled && (
-              <>
-                <GloveHand x={86} y={142} angle={55} scale={0.8} />
-                <GloveHand x={154} y={142} angle={-55} scale={0.8} />
-              </>
-            )}
           </svg>
           <div className="mw-hud-bar">
             <span>CCT</span>
@@ -1007,13 +891,7 @@ export function CctScene({ done, onAct, onWarn }: { done: Done; onAct: Act; onWa
             </b>
           </div>
         </div>
-        <TractionStrip
-          testId="midwife-cct-traction"
-          disabled={!cordHeld || pulled}
-          labelDown="PULL"
-          onEnd={() => setForce(0)}
-          onTick={handlePull}
-        />
+        <TractionStrip testId="midwife-cct-traction" disabled={!cordHeld || pulled} labelDown="PULL" onEnd={() => setForce(0)} onTick={handlePull} />
       </div>
 
       {pulled && !twisted && (

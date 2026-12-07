@@ -86,6 +86,34 @@ try {
   await click('nurse-position-a')
   await ctx.shot('04-position')
   await next()
+  const performFieldAction = async (fromId, toId, scrub = false) => {
+    const from = page.getByTestId(fromId)
+    const to = page.getByTestId(toId)
+    await from.scrollIntoViewIfNeeded()
+    const a = await from.boundingBox()
+    if (!a) throw new Error(`missing box ${fromId}`)
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+    await page.mouse.down()
+    await to.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }))
+    const b = await to.boundingBox()
+    if (!b) throw new Error(`missing box ${toId}`)
+    const cx = b.x + b.width / 2
+    const cy = b.y + b.height / 2
+    await page.mouse.move(cx, cy, { steps: 14 })
+    if (scrub) {
+      for (const dx of [-24, 24, -24, 24, -18, 18]) await page.mouse.move(cx + dx, cy, { steps: 5 })
+    }
+    await page.mouse.up()
+    await page.waitForTimeout(60)
+    if ((await to.getAttribute('data-on')) === null) throw new Error(`${toId} did not complete action from ${fromId}`)
+  }
+  await performFieldAction('nurse-field-ppe', 'nurse-field-target-nurse')
+  await performFieldAction('nurse-field-cleanse', 'nurse-field-target-perineum', true)
+  await performFieldAction('nurse-field-drape', 'nurse-field-target-buttocks')
+  await performFieldAction('nurse-field-pad', 'nurse-field-target-anus')
+  await performFieldAction('nurse-field-dish', 'nurse-field-target-field')
+  await ctx.shot('05-field')
+  await next()
   const drag = async (fromId, toId) => {
     const from = page.getByTestId(fromId)
     const to = page.getByTestId(toId)
@@ -104,13 +132,6 @@ try {
     const want = fromId.replace('nurse-', '')
     if (placed !== want) throw new Error(`${toId} should hold ${want}, holds ${placed}`)
   }
-  await drag('nurse-field-ppe', 'nurse-field-slot-1')
-  await drag('nurse-field-cleanse', 'nurse-field-slot-2')
-  await drag('nurse-field-drape', 'nurse-field-slot-3')
-  await drag('nurse-field-pad', 'nurse-field-slot-4')
-  await drag('nurse-field-dish', 'nurse-field-slot-5')
-  await ctx.shot('05-field')
-  await next()
   const notChip = async (id) => {
     const cls = (await page.getByTestId(id).getAttribute('class')) ?? ''
     if (cls.includes('nurse-ask-q')) throw new Error(`${id} is still a choice chip`)

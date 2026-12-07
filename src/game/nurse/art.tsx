@@ -5,6 +5,7 @@
  */
 import { useEffect, useState, type PointerEvent, type ReactNode, type Ref } from 'react'
 import type { Station, StationRun } from '../station/play'
+import { CrowningAtlas } from './clinicalArt'
 
 const PLATE = (name: string) => `/nurse/plates/${name}.jpg`
 
@@ -170,11 +171,15 @@ export function LookPicture({
   const allFound = on.crowning && on.perineum && on.anus && on.push
   return (
     <>
-      <Plate src={PLATE('look')} alt="Lithotomy view in the A&E resuscitation room: a wet occiput is crowning, the perineum is bulging, and the anus is pouting." testId="nurse-picture">
-        <HitEllipse id="nurse-sign-crowning" title="Crowning" shortTag="Crowning" on={on.crowning} onPress={() => onSign('crowning')} cx={500} cy={305} rx={120} ry={145} />
-        <HitEllipse id="nurse-sign-perineum" title="Bulging perineum" shortTag="Bulging" on={on.perineum} onPress={() => onSign('perineum')} cx={500} cy={472} rx={52} ry={30} tagY={468} />
-        <HitEllipse id="nurse-sign-anus" title="Anus pouting" shortTag="Anus pouting" on={on.anus} onPress={() => onSign('anus')} cx={500} cy={527} rx={26} ry={22} tagY={548} />
-      </Plate>
+      <figure className="nurse-shot">
+        <div className="nurse-plate-frame" data-testid="nurse-picture">
+          <CrowningAtlas prefix="signs">
+            <HitEllipse id="nurse-sign-crowning" title="Crowning" shortTag="Crowning" on={on.crowning} onPress={() => onSign('crowning')} cx={500} cy={305} rx={120} ry={145} />
+            <HitEllipse id="nurse-sign-perineum" title="Bulging perineum" shortTag="Bulging" on={on.perineum} onPress={() => onSign('perineum')} cx={500} cy={472} rx={56} ry={30} tagY={468} />
+            <HitEllipse id="nurse-sign-anus" title="Anus pouting" shortTag="Anus pouting" on={on.anus} onPress={() => onSign('anus')} cx={500} cy={527} rx={28} ry={22} tagY={556} />
+          </CrowningAtlas>
+        </div>
+      </figure>
       <button type="button" className="nurse-quote" data-testid="nurse-sign-push" data-on={on.push || undefined} onClick={() => onSign('push')}>
         Mrs Lai: “I want to push now!”
       </button>

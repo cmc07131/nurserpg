@@ -1,12 +1,15 @@
 /**
- * Stations 6–12 interactive bedside scenes for the A&E nurse bench:
+ * Stations 5–12 interactive bedside scenes for the A&E nurse bench:
+ * Station 5 hands-on sterile field setup (drag PPE onto Nurse Wong, drag & scrub chlorhexidine
+ * on perineum, place sterile drape under buttocks, maternity pad over anus, kidney dish on field),
  * live CTG push coaching, newborn timing/drying/Apgar/60s clamping, palpate-then-IM syntometrine,
- * placental separation signs, placenta inspection + vessels inset + scale, cord blood draw + tube fill,
- * and postpartum maternal check + handover.
+ * medical-atlas placental separation signs, placenta inspection + vessels cross-section + scale,
+ * cord blood draw + tube fill, and postpartum maternal check + handover.
  */
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { sfx } from '../sfx'
 import { plateSrc } from './art'
+import { DeliveryFieldAtlas, PlacentaAtlas, SeparationAtlas, VesselsAtlas } from './clinicalArt'
 import { BIRTH_CLOCK_RATE, fhrAt, toco, wavePhase, type WavePhase } from './ctg'
 
 type Done = Record<string, true>
@@ -173,6 +176,346 @@ function Draggable({
   )
 }
 
+/* ================================================================ Station 5: Hands-On Sterile Field Setup */
+
+type FieldToolId = 'field-ppe' | 'field-cleanse' | 'field-drape' | 'field-pad' | 'field-dish'
+
+const FIELD_ORDER: FieldToolId[] = ['field-ppe', 'field-cleanse', 'field-drape', 'field-pad', 'field-dish']
+
+const FIELD_TOOLS: { id: FieldToolId; name: string; cue: string; ghost: string }[] = [
+  { id: 'field-ppe', name: 'PPE & Gloves', cue: 'Drag onto Nurse Wong', ghost: 'PPE Gown + Visor + Gloves' },
+  { id: 'field-cleanse', name: 'Antiseptic Swab', cue: 'Drag & wipe perineum', ghost: '0.05% Chlorhexidine Swab' },
+  { id: 'field-drape', name: 'Sterile Drape', cue: 'Drag under buttocks', ghost: 'Sterile Teal Drape' },
+  { id: 'field-pad', name: 'Maternity Pad', cue: 'Drag over anus', ghost: 'Sterile Maternity Pad' },
+  { id: 'field-dish', name: 'Kidney Dish Kit', cue: 'Drag to sterile field', ghost: 'Kidney Dish (Clamps, Scissors, Forceps)' },
+]
+
+function FieldToolIcon({ id }: { id: FieldToolId }) {
+  if (id === 'field-ppe') {
+    return (
+      <svg viewBox="0 0 46 30" aria-hidden="true">
+        <path d="M12 6 L18 4 L28 4 L34 6 L39 14 L33 17 L30 12 L30 27 L16 27 L16 12 L13 17 L7 14 Z" fill="#4f8b99" stroke="#2c5560" strokeWidth="1.2" />
+        <rect x="19" y="8" width="8" height="5" rx="2" fill="#e0f2fe" stroke="#38bdf8" strokeWidth="0.9" />
+      </svg>
+    )
+  }
+  if (id === 'field-cleanse') {
+    return (
+      <svg viewBox="0 0 46 30" aria-hidden="true">
+        <line x1="8" y1="24" x2="28" y2="10" stroke="#94a3b8" strokeWidth="2.6" strokeLinecap="round" />
+        <ellipse cx="32" cy="9" rx="8" ry="6" fill="#d1fae5" stroke="#0f766e" strokeWidth="1.2" transform="rotate(-24 32 9)" />
+        <circle cx="38" cy="18" r="2.2" fill="#34d399" opacity="0.7" />
+      </svg>
+    )
+  }
+  if (id === 'field-drape') {
+    return (
+      <svg viewBox="0 0 46 30" aria-hidden="true">
+        <path d="M7 9 L36 6 L39 22 L10 25 Z" fill="#568795" stroke="#2d525d" strokeWidth="1.2" />
+        <path d="M10 14 L37 11" stroke="#99cbd7" strokeWidth="1.2" />
+      </svg>
+    )
+  }
+  if (id === 'field-pad') {
+    return (
+      <svg viewBox="0 0 46 30" aria-hidden="true">
+        <rect x="8" y="8" width="30" height="14" rx="6" fill="#fcfbf8" stroke="#a8a29e" strokeWidth="1.2" />
+        <path d="M13 13 h20 M13 17 h20" stroke="#d6d3d1" strokeWidth="1.2" strokeLinecap="round" />
+      </svg>
+    )
+  }
+  return (
+    <svg viewBox="0 0 46 30" aria-hidden="true">
+      <path d="M6 14 C6 6 16 5 23 8 C30 5 40 6 40 14 C40 23 31 26 23 26 C15 26 6 23 6 14 Z" fill="#d6dde3" stroke="#64748b" strokeWidth="1.2" />
+      <rect x="13" y="11" width="5" height="10" rx="1.5" fill="#f3efe4" stroke="#b5a584" strokeWidth="0.9" />
+      <line x1="23" y1="10" x2="29" y2="21" stroke="#475569" strokeWidth="1.4" />
+      <line x1="29" y1="10" x2="23" y2="21" stroke="#475569" strokeWidth="1.4" />
+    </svg>
+  )
+}
+
+export function FieldScene({
+  done,
+  onPerform,
+  onMiss,
+}: {
+  done: Done
+  onPerform: (id: FieldToolId) => void
+  onMiss: Miss
+}) {
+  const ppeOn = Boolean(done['field-ppe'])
+  const cleansed = Boolean(done['field-cleanse'])
+  const draped = Boolean(done['field-drape'])
+  const padded = Boolean(done['field-pad'])
+  const dished = Boolean(done['field-dish'])
+
+  const [selected, setSelected] = useState<FieldToolId | null>(null)
+  const [swabArmed, setSwabArmed] = useState(false)
+  const [cleansePct, setCleansePct] = useState(cleansed ? 100 : 0)
+  const [ghost, setGhost] = useState<{ id: FieldToolId; label: string; x: number; y: number } | null>(null)
+
+  const scrubDist = useRef(0)
+  const lastDragPt = useRef<{ x: number; y: number } | null>(null)
+  const scrubFired = useRef(cleansed)
+  scrubFired.current = cleansed
+
+  const nextTool: FieldToolId | null = FIELD_ORDER.find((id) => !done[id]) ?? null
+
+  function checkPrereq(id: FieldToolId): string | null {
+    if (id === 'field-cleanse' && !ppeOn) return 'Don full PPE & sterile gloves onto Nurse Wong first to protect from blood and amniotic fluid splashes!'
+    if (id === 'field-drape' && !cleansed) return 'Cleanse the perineum with antiseptic before placing the sterile drape under the buttocks.'
+    if (id === 'field-pad' && !draped) return 'Place the sterile drape under the buttocks before placing the maternity pad over the anus.'
+    if (id === 'field-dish' && !padded) return 'Place the maternity pad over the anus first, then set up the sterile kidney dish.'
+    return null
+  }
+
+  function completeAction(id: FieldToolId) {
+    const err = checkPrereq(id)
+    if (err) {
+      onMiss(err)
+      return
+    }
+    setSelected(null)
+    if (id === 'field-cleanse') {
+      setCleansePct(100)
+      setSwabArmed(false)
+    }
+    onPerform(id)
+  }
+
+  function beginDrag(tool: (typeof FIELD_TOOLS)[number], e: ReactPointerEvent<HTMLButtonElement>) {
+    if (e.button !== 0 || done[tool.id]) return
+    const pid = e.pointerId
+    const ox = e.clientX
+    const oy = e.clientY
+    let moved = false
+    lastDragPt.current = { x: e.clientX, y: e.clientY }
+    setGhost({ id: tool.id, label: tool.ghost, x: e.clientX, y: e.clientY })
+
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== pid) return
+      if (Math.hypot(ev.clientX - ox, ev.clientY - oy) > 4) moved = true
+      setGhost({ id: tool.id, label: tool.ghost, x: ev.clientX, y: ev.clientY })
+
+      // Live wiping while dragging the antiseptic swab over the perineum!
+      if (tool.id === 'field-cleanse' && ppeOn && !scrubFired.current) {
+        const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('[data-drop]')
+        if (hit?.dataset.drop === 'field-cleanse' && lastDragPt.current) {
+          const step = Math.hypot(ev.clientX - lastDragPt.current.x, ev.clientY - lastDragPt.current.y)
+          scrubDist.current += step
+          const pct = Math.min(100, Math.round((scrubDist.current / 65) * 100))
+          setCleansePct(pct)
+          if (step > 4 && pct % 25 < 8) sfx.swab()
+          if (scrubDist.current >= 65) {
+            scrubFired.current = true
+            completeAction('field-cleanse')
+          }
+        }
+      }
+      lastDragPt.current = { x: ev.clientX, y: ev.clientY }
+    }
+
+    const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== pid) return
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      setGhost(null)
+      lastDragPt.current = null
+      if (!moved) {
+        setSelected((cur) => (cur === tool.id ? null : tool.id))
+        return
+      }
+      const drop = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('[data-drop]')?.dataset.drop
+      if (!drop) return
+      if (drop !== tool.id) {
+        onMiss(`Wrong target for ${tool.name}. ${tool.cue}.`)
+        return
+      }
+      if (tool.id === 'field-cleanse') {
+        const err = checkPrereq('field-cleanse')
+        if (err) {
+          onMiss(err)
+          return
+        }
+        if (!scrubFired.current) {
+          // Dropped swab onto perineum: arm it so user can wipe across perineum right there
+          setSwabArmed(true)
+          setSelected('field-cleanse')
+          sfx.swab()
+          onMiss('Swab ready on perineum — rub across the perineum to cleanse thoroughly!')
+        }
+        return
+      }
+      completeAction(tool.id)
+    }
+
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+
+  // Direct rub handler on perineum when Antiseptic Swab is selected or armed
+  const perineumRub = useRub(() => {
+    if (!cleansed) completeAction('field-cleanse')
+  }, 65)
+
+  function tapTarget(targetId: FieldToolId) {
+    if (done[targetId]) return
+    if (selected && selected !== targetId) {
+      onMiss('That item belongs on another spot. Check the highlighted target.')
+      return
+    }
+    if (targetId === 'field-cleanse') {
+      const err = checkPrereq('field-cleanse')
+      if (err) {
+        onMiss(err)
+        return
+      }
+      setSwabArmed(true)
+      setSelected('field-cleanse')
+      sfx.swab()
+      onMiss('Rub back and forth over the perineum with the antiseptic swab to cleanse!')
+      return
+    }
+    if (selected === targetId) completeAction(targetId)
+    else onMiss(`Drag ${FIELD_TOOLS.find((t) => t.id === targetId)?.name ?? 'the item'} onto this area.`)
+  }
+
+  const shownCleansePct = cleansed ? 100 : Math.max(cleansePct, perineumRub.pct)
+  const canRubPerineum = ppeOn && !cleansed && (swabArmed || selected === 'field-cleanse')
+
+  return (
+    <div className="nurse-sim" data-testid="nurse-field-board">
+      <div className="sim-field-grid">
+        {/* Step 1 Target: Nurse Wong (Plain Uniform -> Full Teal PPE & Sterile Gloves) */}
+        <div
+          className="sim-nurse-card"
+          data-testid="nurse-field-target-nurse"
+          data-drop="field-ppe"
+          data-on={ppeOn || undefined}
+          data-active={nextTool === 'field-ppe' ? 'true' : undefined}
+          role="button"
+          tabIndex={0}
+          aria-label="Nurse Wong: drop PPE and sterile gloves here"
+          onClick={() => tapTarget('field-ppe')}
+        >
+          <div className="sim-nurse-portrait" aria-hidden="true" />
+          <div className="sim-nurse-caption">{ppeOn ? '✓ Full PPE + Gloves' : '1. Nurse Wong · Drop PPE'}</div>
+        </div>
+
+        {/* Steps 2–5 Target: Live Interactive Delivery Bed */}
+        <div className="sim-field-bed">
+          <DeliveryFieldAtlas cleansePct={shownCleansePct} cleansed={cleansed} draped={draped} padded={padded} dished={dished} />
+
+          {/* Step 2: Cleanse Perineum with Antiseptic (drag-wipe or rub) */}
+          <button
+            type="button"
+            className="nurse-hit"
+            data-testid="nurse-field-target-perineum"
+            data-drop="field-cleanse"
+            data-on={cleansed || undefined}
+            data-active={nextTool === 'field-cleanse' ? 'true' : undefined}
+            aria-label="Cleanse perineum with antiseptic"
+            style={{ left: '28%', top: '26%', width: '44%', height: '30%' }}
+            onClick={() => !canRubPerineum && tapTarget('field-cleanse')}
+            onPointerDown={canRubPerineum ? perineumRub.handlers.onPointerDown : undefined}
+            onPointerMove={canRubPerineum ? perineumRub.handlers.onPointerMove : undefined}
+            onPointerUp={canRubPerineum ? perineumRub.handlers.onPointerUp : undefined}
+          >
+            {!cleansed && shownCleansePct > 0 && (
+              <span className="sim-rub-bar" aria-hidden="true">
+                <i style={{ width: `${shownCleansePct}%` }} />
+              </span>
+            )}
+            <span className="nurse-hit-tag">
+              {cleansed ? '✓ Cleansed' : canRubPerineum ? `Rub to cleanse (${shownCleansePct}%)` : '2. Perineum'}
+            </span>
+          </button>
+
+          {/* Step 3: Place Sterile Drape Under Buttocks */}
+          <button
+            type="button"
+            className="nurse-hit"
+            data-testid="nurse-field-target-buttocks"
+            data-drop="field-drape"
+            data-on={draped || undefined}
+            data-active={nextTool === 'field-drape' ? 'true' : undefined}
+            aria-label="Place sterile drape under buttocks"
+            style={{ left: '7%', top: '57%', width: '24%', height: '20%' }}
+            onClick={() => tapTarget('field-drape')}
+          >
+            <span className="nurse-hit-tag">{draped ? '✓ Draped' : '3. Buttocks'}</span>
+          </button>
+
+          {/* Step 4: Place Maternity Pad Over Anus */}
+          <button
+            type="button"
+            className="nurse-hit"
+            data-testid="nurse-field-target-anus"
+            data-drop="field-pad"
+            data-on={padded || undefined}
+            data-active={nextTool === 'field-pad' ? 'true' : undefined}
+            aria-label="Place maternity pad over anus"
+            style={{ left: '39%', top: '57%', width: '22%', height: '14%' }}
+            onClick={() => tapTarget('field-pad')}
+          >
+            <span className="nurse-hit-tag">{padded ? '✓ Pad on anus' : '4. Anus'}</span>
+          </button>
+
+          {/* Step 5: Set Up Kidney Dish on Sterile Field */}
+          <button
+            type="button"
+            className="nurse-hit"
+            data-testid="nurse-field-target-field"
+            data-drop="field-dish"
+            data-on={dished || undefined}
+            data-active={nextTool === 'field-dish' ? 'true' : undefined}
+            aria-label="Set up kidney dish on sterile field"
+            style={{ left: '28%', top: '73%', width: '44%', height: '24%' }}
+            onClick={() => tapTarget('field-dish')}
+          >
+            <span className="nurse-hit-tag">{dished ? '✓ Kidney dish ready' : '5. Sterile field'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Sterile Supply Trolley Tray */}
+      <p className="nurse-kicker">Sterile Trolley · Drag each item to perform the action</p>
+      <div className="sim-field-tray">
+        {FIELD_TOOLS.map((tool) => {
+          const isDone = Boolean(done[tool.id])
+          return (
+            <button
+              key={tool.id}
+              type="button"
+              className="sim-field-tool"
+              data-testid={`nurse-${tool.id}`}
+              data-on={isDone || undefined}
+              data-next={nextTool === tool.id || undefined}
+              data-selected={selected === tool.id || undefined}
+              onPointerDown={(e) => beginDrag(tool, e)}
+            >
+              <FieldToolIcon id={tool.id} />
+              <b>
+                {isDone ? '✓ ' : ''}
+                {tool.name}
+              </b>
+              <small>{isDone ? 'Done' : tool.cue}</small>
+            </button>
+          )
+        })}
+      </div>
+
+      {ghost && (
+        <span className="nurse-drag-ghost nurse-object" style={{ left: ghost.x + 10, top: ghost.y + 10, pointerEvents: 'none' }}>
+          {ghost.label}
+        </span>
+      )}
+    </div>
+  )
+}
+
+/* ================================================================ Station 6: Active Pushing Coach */
+
 function drawCtg(cv: HTMLCanvasElement, ms: number) {
   const c = cv.getContext('2d')
   if (!c) return
@@ -191,7 +534,6 @@ function drawCtg(cv: HTMLCanvasElement, ms: number) {
   const tocoTop = split + 6
   const tocoH = h - tocoTop - 8
   const yBpm = (bpm: number) => fhrTop + fhrH - ((bpm - 80) / 120) * fhrH
-  // Normal 110–160 bpm band
   c.fillStyle = 'rgba(80, 190, 120, 0.16)'
   c.fillRect(0, yBpm(160), w, yBpm(110) - yBpm(160))
   c.strokeStyle = 'rgba(180, 220, 190, 0.18)'
@@ -239,7 +581,6 @@ function drawCtg(cv: HTMLCanvasElement, ms: number) {
   c.strokeStyle = '#8ec8ff'
   c.lineWidth = 1.8
   c.stroke()
-  // Live leading edge dot on TOCO
   const curTocoY = tocoTop + tocoH - toco(ms) * (tocoH - 2)
   c.fillStyle = '#ffffff'
   c.beginPath()
@@ -328,6 +669,8 @@ export function PushCoach({ rise, fade, onCoach, onMiss }: { rise: boolean; fade
   )
 }
 
+/* ================================================================ Station 7: Newborn & Cord Care */
+
 function useSimSeconds(rate: number) {
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
@@ -358,34 +701,11 @@ export function NewbornScene({ done, onAct, onMiss }: { done: Done; onAct: Act; 
           <i>BIRTH</i>
           <b>{clock}</b>
         </p>
-        <Hot
-          id="nurse-newborn-time"
-          label="Mark the time of birth"
-          tag="1. Clock"
-          active={step1}
-          on={Boolean(done['newborn-time'])}
-          onPress={() => onAct('newborn-time')}
-          style={{ left: '4%', top: '2%', width: '22%', height: '28%' }}
-        />
-        <Hot
-          id="nurse-baby"
-          label="Rub the baby dry"
-          tag="2. Rub dry"
-          active={step2}
-          on={Boolean(done['newborn-dry'])}
-          rub={() => onAct('newborn-dry')}
-          style={{ left: '40%', top: '44%', width: '32%', height: '32%' }}
-        />
+        <Hot id="nurse-newborn-time" label="Mark the time of birth" tag="1. Clock" active={step1} on={Boolean(done['newborn-time'])} onPress={() => onAct('newborn-time')} style={{ left: '4%', top: '2%', width: '22%', height: '28%' }} />
+        <Hot id="nurse-baby" label="Rub the baby dry" tag="2. Rub dry" active={step2} on={Boolean(done['newborn-dry'])} rub={() => onAct('newborn-dry')} style={{ left: '40%', top: '44%', width: '32%', height: '32%' }} />
       </Frame>
       <div className="nurse-objects">
-        <button
-          type="button"
-          className="nurse-object"
-          data-testid="nurse-newborn-apgar"
-          data-on={done['newborn-apgar'] || undefined}
-          style={step3 ? { borderColor: '#b45309', background: '#fff4e5' } : undefined}
-          onClick={() => onAct('newborn-apgar')}
-        >
+        <button type="button" className="nurse-object" data-testid="nurse-newborn-apgar" data-on={done['newborn-apgar'] || undefined} style={step3 ? { borderColor: '#b45309', background: '#fff4e5' } : undefined} onClick={() => onAct('newborn-apgar')}>
           <b>3. BBA/BOA chart</b>
           <small>{done['newborn-apgar'] ? '✓ Apgar 9/10 scored' : 'Score the Apgar'}</small>
         </button>
@@ -411,14 +731,7 @@ export function NewbornScene({ done, onAct, onMiss }: { done: Done; onAct: Act; 
             <i style={{ width: `${pct60}%` }} />
           </span>
         </button>
-        <button
-          type="button"
-          className="nurse-object"
-          data-testid="nurse-newborn-handover"
-          data-on={done['newborn-handover'] || undefined}
-          style={step5 ? { borderColor: '#b45309', background: '#fff4e5' } : undefined}
-          onClick={() => onAct('newborn-handover')}
-        >
+        <button type="button" className="nurse-object" data-testid="nurse-newborn-handover" data-on={done['newborn-handover'] || undefined} style={step5 ? { borderColor: '#b45309', background: '#fff4e5' } : undefined} onClick={() => onAct('newborn-handover')}>
           <b>5. Baby team</b>
           <small>{done['newborn-handover'] ? '✓ Handed over' : 'Resuscitation room'}</small>
         </button>
@@ -460,21 +773,15 @@ export function NewbornScene({ done, onAct, onMiss }: { done: Done; onAct: Act; 
   )
 }
 
+/* ================================================================ Station 8: Syntometrine */
+
 export function DrugScene({ done, onAct }: { done: Done; onAct: Act }) {
   const palpated = Boolean(done['drug-palpate'])
   const given = Boolean(done['drug-give'])
   return (
     <div className="nurse-sim">
       <Frame src={plateSrc('drug-palpate')} alt="Gloved hands over the abdomen, ready to palpate.">
-        <Hot
-          id="nurse-drug-abdomen"
-          label="Palpate the abdomen"
-          tag="1. Rub to palpate"
-          active={!palpated}
-          on={palpated}
-          rub={() => onAct('drug-palpate')}
-          style={{ left: '18%', top: '18%', width: '64%', height: '64%' }}
-        />
+        <Hot id="nurse-drug-abdomen" label="Palpate the abdomen" tag="1. Rub to palpate" active={!palpated} on={palpated} rub={() => onAct('drug-palpate')} style={{ left: '18%', top: '18%', width: '64%', height: '64%' }} />
         {palpated && <p className="nurse-readout">✓ Palpation: Only one baby. No twins.</p>}
       </Frame>
       <Frame src={plateSrc('drug-thigh')} alt="A syringe at the thigh for syntometrine.">
@@ -496,6 +803,8 @@ export function DrugScene({ done, onAct }: { done: Done; onAct: Act }) {
   )
 }
 
+/* ================================================================ Station 9: Placental Separation Signs */
+
 export function SeparationScene({ done, onAct }: { done: Done; onAct: Act }) {
   const signs = [
     { id: 'sep-cord', label: 'Cord lengthening' },
@@ -505,12 +814,15 @@ export function SeparationScene({ done, onAct }: { done: Done; onAct: Act }) {
   ]
   return (
     <div className="nurse-sim">
-      <Frame src={plateSrc('separation')} alt="The cord and the vulva after the birth.">
-        <Hot id="nurse-sep-abdomen" label="Firm, globular uterus, risen" tag="Uterus risen" active={!done['sep-abdomen']} on={Boolean(done['sep-abdomen'])} onPress={() => onAct('sep-abdomen')} style={{ left: '8%', top: '18%', width: '30%', height: '40%' }} />
-        <Hot id="nurse-sep-cord" label="Lengthening of the cord" tag="Cord" active={!done['sep-cord']} on={Boolean(done['sep-cord'])} onPress={() => onAct('sep-cord')} style={{ left: '43%', top: '18%', width: '14%', height: '46%' }} />
-        <Hot id="nurse-sep-blood" label="Sudden gush of blood" tag="Blood" active={!done['sep-blood']} on={Boolean(done['sep-blood'])} onPress={() => onAct('sep-blood')} style={{ left: '40%', top: '66%', width: '20%', height: '10%' }} />
-        <Hot id="nurse-sep-placenta" label="Placenta visible at the vulva" tag="At vulva" active={!done['sep-placenta']} on={Boolean(done['sep-placenta'])} onPress={() => onAct('sep-placenta')} style={{ left: '24%', top: '76%', width: '52%', height: '16%' }} />
-      </Frame>
+      <figure className="nurse-shot">
+        <div className="nurse-plate-frame">
+          <SeparationAtlas prefix="sep" />
+          <Hot id="nurse-sep-abdomen" label="Firm, globular uterus, risen" tag="Uterus risen" active={!done['sep-abdomen']} on={Boolean(done['sep-abdomen'])} onPress={() => onAct('sep-abdomen')} style={{ left: '9%', top: '19%', width: '28%', height: '38%' }} />
+          <Hot id="nurse-sep-cord" label="Lengthening of the cord" tag="Cord" active={!done['sep-cord']} on={Boolean(done['sep-cord'])} onPress={() => onAct('sep-cord')} style={{ left: '43%', top: '26%', width: '14%', height: '38%' }} />
+          <Hot id="nurse-sep-blood" label="Sudden gush of blood" tag="Blood" active={!done['sep-blood']} on={Boolean(done['sep-blood'])} onPress={() => onAct('sep-blood')} style={{ left: '40%', top: '65%', width: '20%', height: '10%' }} />
+          <Hot id="nurse-sep-placenta" label="Placenta visible at the vulva" tag="At vulva" active={!done['sep-placenta']} on={Boolean(done['sep-placenta'])} onPress={() => onAct('sep-placenta')} style={{ left: '28%', top: '76%', width: '44%', height: '16%' }} />
+        </div>
+      </figure>
       <div className="sim-strip">
         {signs.map((s) => (
           <span key={s.id} className="sim-pill" data-on={done[s.id] || undefined}>
@@ -523,52 +835,61 @@ export function SeparationScene({ done, onAct }: { done: Done; onAct: Act }) {
   )
 }
 
+/* ================================================================ Station 10: Placental Examination */
+
 export function PlacentaScene({ done, onAct }: { done: Done; onAct: Act }) {
   const weighed = Boolean(done['placenta-weight'])
   const vesselsDone = Boolean(done['placenta-vessels'])
   return (
     <div className="nurse-sim">
-      <Frame src={plateSrc('placenta')} alt="The placenta laid out for checking.">
-        <Hot id="nurse-placenta-vessels" label="Vessels in the cord" tag="Vessels" active={!vesselsDone} on={vesselsDone} onPress={() => onAct('placenta-vessels')} style={{ left: '48%', top: '32%', width: '18%', height: '16%' }} />
-        <Hot id="nurse-placenta-insertion" label="Cord insertion" tag="Insertion" active={!done['placenta-insertion']} on={Boolean(done['placenta-insertion'])} onPress={() => onAct('placenta-insertion')} style={{ left: '38%', top: '46%', width: '24%', height: '12%' }} />
-        <Hot id="nurse-placenta-complete" label="Membranes and cotyledons" tag="Cotyledons" active={!done['placenta-complete']} on={Boolean(done['placenta-complete'])} onPress={() => onAct('placenta-complete')} style={{ left: '32%', top: '57%', width: '36%', height: '13%' }} />
-        <Draggable
-          testId="nurse-placenta-weight"
-          className="nurse-hit nurse-weigh"
-          label="Weigh the placenta"
-          on={weighed}
-          style={{ left: '34%', top: '70%', width: '32%', height: '13%' }}
-          onClick={() => {
-            if (!weighed) {
-              sfx.scale()
-              onAct('placenta-weight')
-            }
-          }}
-          onDrop={(target) => {
-            if (target?.dataset.drop === 'placenta-weight') {
-              sfx.scale()
-              onAct('placenta-weight')
-            }
-          }}
-        >
-          {weighed ? '✓ Weighed' : 'Drag to Scale'}
-        </Draggable>
-      </Frame>
+      <figure className="nurse-shot">
+        <div className="nurse-plate-frame">
+          <PlacentaAtlas prefix="plac" />
+          <Hot id="nurse-placenta-vessels" label="Vessels in the cord" tag="Vessels" active={!vesselsDone} on={vesselsDone} onPress={() => onAct('placenta-vessels')} style={{ left: '49%', top: '28%', width: '18%', height: '16%' }} />
+          <Hot id="nurse-placenta-insertion" label="Cord insertion" tag="Insertion" active={!done['placenta-insertion']} on={Boolean(done['placenta-insertion'])} onPress={() => onAct('placenta-insertion')} style={{ left: '38%', top: '45%', width: '24%', height: '13%' }} />
+          <Hot id="nurse-placenta-complete" label="Membranes and cotyledons" tag="Cotyledons" active={!done['placenta-complete']} on={Boolean(done['placenta-complete'])} onPress={() => onAct('placenta-complete')} style={{ left: '30%', top: '59%', width: '40%', height: '13%' }} />
+          <Draggable
+            testId="nurse-placenta-weight"
+            className="nurse-hit nurse-weigh"
+            label="Weigh the placenta"
+            on={weighed}
+            style={{ left: '34%', top: '74%', width: '32%', height: '13%' }}
+            onClick={() => {
+              if (!weighed) {
+                sfx.scale()
+                onAct('placenta-weight')
+              }
+            }}
+            onDrop={(target) => {
+              if (target?.dataset.drop === 'placenta-weight') {
+                sfx.scale()
+                onAct('placenta-weight')
+              }
+            }}
+          >
+            {weighed ? '✓ Weighed' : 'Drag to Scale'}
+          </Draggable>
+        </div>
+      </figure>
       <div className="nurse-scale" data-testid="nurse-scale" data-drop="placenta-weight" data-placed={weighed ? 'placenta-weight' : undefined} data-grams={weighed ? 550 : 0} data-on={weighed || undefined}>
         <b>{weighed ? '550 g' : '0 g'}</b>
         <span>{weighed ? '✓ Normal term placenta' : 'Digital Scale · Drop placenta here'}</span>
       </div>
       {vesselsDone && (
         <div className="sim-inset">
-          <img src={plateSrc('vessels')} alt="Cross-section of the umbilical cord showing two arteries and one vein." />
+          <div className="sim-vessels-thumb">
+            <VesselsAtlas prefix="ves" />
+          </div>
           <span>
-            <b>Cord Cross-Section:</b> 2 arteries + 1 vein — all vessels intact.
+            <b>Cord Cross-Section:</b> 2 thick-walled arteries + 1 larger vein — all vessels intact.
           </span>
         </div>
       )}
     </div>
   )
 }
+
+/* ================================================================ Station 11: Cord Blood Collection */
 
 export function BloodScene({ done, onAct }: { done: Done; onAct: Act }) {
   const hasSyringe = Boolean(done['blood-syringe'])
@@ -609,80 +930,41 @@ export function BloodScene({ done, onAct }: { done: Done; onAct: Act }) {
         </span>
       </div>
       <div className="nurse-objects">
-        <Draggable
-          testId="nurse-blood-syringe"
-          className="nurse-object"
-          label="10 ml syringe"
-          on={hasSyringe}
-          onClick={() => !hasSyringe && onAct('blood-syringe')}
-          onDrop={dropSyringe}
-        >
+        <Draggable testId="nurse-blood-syringe" className="nurse-object" label="10 ml syringe" on={hasSyringe} onClick={() => !hasSyringe && onAct('blood-syringe')} onDrop={dropSyringe}>
           <b>10 ml syringe</b>
           <small>{drawn ? 'Blood drawn · Drag to Red then Purple' : hasSyringe ? 'In hand · Drag to placenta vein' : 'Tap or drag to pick up'}</small>
           <span className="sim-bar" data-tone="blood" aria-hidden="true">
             <i style={{ width: `${fillPct}%` }} />
           </span>
         </Draggable>
-        <div
-          className="nurse-object nurse-drop"
-          data-testid="nurse-blood-vein"
-          data-drop="blood-draw"
-          data-on={drawn || undefined}
-          onClick={() => hasSyringe && !drawn && (sfx.inject(), onAct('blood-draw'))}
-        >
+        <div className="nurse-object nurse-drop" data-testid="nurse-blood-vein" data-drop="blood-draw" data-on={drawn || undefined} onClick={() => hasSyringe && !drawn && (sfx.inject(), onAct('blood-draw'))}>
           <b>Placenta vein</b>
           <small>{drawn ? '✓ 10 ml cord blood drawn' : 'Drop syringe here to draw'}</small>
         </div>
-        <Draggable
-          testId="nurse-blood-label"
-          className="nurse-object"
-          label="Label"
-          on={labelled}
-          onDrop={(target) => target?.dataset.drop === 'blood-label' && onAct('blood-label')}
-        >
+        <Draggable testId="nurse-blood-label" className="nurse-object" label="Label" on={labelled} onDrop={(target) => target?.dataset.drop === 'blood-label' && onAct('blood-label')}>
           <b>Specimen Label</b>
           <small>Mrs Lai · Date &amp; Time</small>
         </Draggable>
       </div>
       <Frame src={plateSrc('tubes')} alt="Red and purple blood bottles on a tray.">
-        <div
-          className="nurse-hit nurse-drop"
-          data-testid="nurse-blood-purple"
-          data-drop="blood-purple"
-          data-on={purpleDone || undefined}
-          data-active={redDone && !purpleDone ? 'true' : undefined}
-          style={{ left: '12%', top: '30%', width: '28%', height: '58%' }}
-          onClick={() => redDone && !purpleDone && onAct('blood-purple')}
-        >
+        <div className="nurse-hit nurse-drop" data-testid="nurse-blood-purple" data-drop="blood-purple" data-on={purpleDone || undefined} data-active={redDone && !purpleDone ? 'true' : undefined} style={{ left: '12%', top: '30%', width: '28%', height: '58%' }} onClick={() => redDone && !purpleDone && onAct('blood-purple')}>
           <span className="sim-tube-fill" aria-hidden="true" />
           <span className="nurse-hit-tag">{purpleDone ? '✓ G6PD' : '2nd · G6PD'}</span>
         </div>
-        <div
-          className="nurse-hit nurse-drop"
-          data-testid="nurse-blood-red"
-          data-drop="blood-red"
-          data-on={redDone || undefined}
-          data-active={drawn && !redDone ? 'true' : undefined}
-          style={{ left: '40%', top: '28%', width: '28%', height: '60%' }}
-          onClick={() => drawn && !redDone && onAct('blood-red')}
-        >
+        <div className="nurse-hit nurse-drop" data-testid="nurse-blood-red" data-drop="blood-red" data-on={redDone || undefined} data-active={drawn && !redDone ? 'true' : undefined} style={{ left: '40%', top: '28%', width: '28%', height: '60%' }} onClick={() => drawn && !redDone && onAct('blood-red')}>
           <span className="sim-tube-fill" aria-hidden="true" />
           <span className="nurse-hit-tag">{redDone ? '✓ TSH' : '1st · TSH'}</span>
         </div>
       </Frame>
-      <div
-        className="nurse-object nurse-drop nurse-bottles"
-        data-testid="nurse-blood-bottles"
-        data-drop="blood-label"
-        data-on={labelled || undefined}
-        onClick={() => purpleDone && !labelled && onAct('blood-label')}
-      >
+      <div className="nurse-object nurse-drop nurse-bottles" data-testid="nurse-blood-bottles" data-drop="blood-label" data-on={labelled || undefined} onClick={() => purpleDone && !labelled && onAct('blood-label')}>
         <b>{labelled ? '✓ Labelled: Mrs Lai · 29F · G2P1 · Cord Blood · Date & Time' : 'Both bottles'}</b>
         <small>{labelled ? 'Ready for mother admission ward via escort team' : 'Drop the specimen label here once both bottles are filled'}</small>
       </div>
     </div>
   )
 }
+
+/* ================================================================ Station 12: Postpartum Maternal Check */
 
 export function MotherScene({ done, onAct }: { done: Done; onAct: Act }) {
   const vitals = Boolean(done['mum-vitals'])

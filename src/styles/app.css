@@ -5001,3 +5001,171 @@ html:not([data-text-style='studio']) .nurse-bench .mw-tool b {
   font-size: 8px;
   line-height: 1.75;
 }
+
+/* ------------------------------------------------------------ Hands-on Station 5: Sterile Field Workspace */
+.sim-field-grid {
+  display: grid;
+  grid-template-columns: 126px minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+  max-width: 42rem;
+  margin: 0 auto 10px;
+}
+
+.sim-nurse-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px;
+  border: 2px dashed #a8a29e;
+  border-radius: 14px;
+  background: #fffcf8;
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.18s, background 0.18s;
+}
+
+.sim-nurse-card[data-active='true'] {
+  border-color: #b45309;
+  background: #fff8ee;
+  animation: sim-pulse-ring 1.8s ease-out infinite;
+}
+
+.sim-nurse-card[data-on] {
+  border-style: solid;
+  border-color: #1d6b45;
+  background: #e8f6ee;
+}
+
+.sim-nurse-portrait {
+  width: 100%;
+  flex: 1;
+  min-height: 150px;
+  border-radius: 10px;
+  background-image: url('/nurse/plates/characters.jpg');
+  background-repeat: no-repeat;
+  background-size: 460% auto;
+  background-position: 69% 6%;
+  transition: background-position 0.35s ease;
+}
+
+.sim-nurse-card[data-on] .sim-nurse-portrait {
+  background-position: 95% 18%;
+}
+
+.sim-nurse-caption {
+  width: 100%;
+  margin-top: 6px;
+  padding: 4px 4px 2px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #44403c;
+  line-height: 1.3;
+}
+
+.sim-nurse-card[data-on] .sim-nurse-caption {
+  color: #145c3a;
+}
+
+.sim-field-bed {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #d7cfc3;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.06), 0 8px 24px rgba(28, 25, 23, 0.08);
+}
+
+.sim-field-tray {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+  gap: 8px;
+  max-width: 42rem;
+  margin: 8px auto 0;
+}
+
+.sim-field-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 6px;
+  border: 1.5px solid #a8a29e;
+  border-radius: 12px;
+  background: #fff;
+  color: #1c1917;
+  cursor: grab;
+  touch-action: none;
+  text-align: center;
+}
+
+.sim-field-tool svg {
+  width: 46px;
+  height: 30px;
+  display: block;
+}
+
+.sim-field-tool b {
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+
+.sim-field-tool small {
+  font-size: 0.68rem;
+  color: #57534e;
+  line-height: 1.25;
+}
+
+.sim-field-tool[data-next] {
+  border-color: #b45309;
+  background: #fff8ee;
+  box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.25);
+}
+
+.sim-field-tool[data-selected] {
+  border-color: #0f766e;
+  background: #e6f7f5;
+  box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.35);
+}
+
+.sim-field-tool[data-on] {
+  border-color: #1d6b45;
+  background: #e8f6ee;
+  color: #145c3a;
+  cursor: default;
+}
+
+.sim-vessels-thumb {
+  width: 80px;
+  height: 60px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #8ea1ae;
+  flex: none;
+}
+
+@media (max-width: 440px) {
+  .sim-field-grid {
+    grid-template-columns: 1fr;
+  }
+  .sim-nurse-portrait {
+    min-height: 120px;
+    background-size: 320% auto;
+  }
+}
+
+html:not([data-text-style='studio']) .nurse-bench .sim-nurse-caption,
+html:not([data-text-style='studio']) .nurse-bench .sim-field-tool small {
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  line-height: 1.55;
+}
+
+html:not([data-text-style='studio']) .nurse-bench .sim-field-tool b {
+  font-family: var(--font-pixel);
+  font-size: 7.5px;
+  line-height: 1.65;
+}
