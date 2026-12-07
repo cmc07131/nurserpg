@@ -3897,6 +3897,7 @@ html[data-text-style='studio'] .nurse-perform {
 .nurse-scale b {
   font-size: 1.6rem;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .nurse-birth-clock {
@@ -4344,4 +4345,659 @@ html[data-text-style='studio'] .win-close {
 html[data-text-style='studio'] .bezel-label,
 html[data-text-style='studio'] .font-pixel {
   font-family: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ------------------------------------------------------------ Interactive Clinical Simulation Polish
+   Shared tactile feedback, patient speech, triage charts, posture cards, and midwife interactive stages. */
+
+@keyframes sim-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(180, 83, 9, 0.55), inset 0 0 0 2px rgba(255, 255, 255, 0.9);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(180, 83, 9, 0), inset 0 0 0 2px rgba(255, 255, 255, 0.9);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(180, 83, 9, 0), inset 0 0 0 2px rgba(255, 255, 255, 0.9);
+  }
+}
+
+@keyframes sim-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sim-cue {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 42rem;
+  margin: 0 auto 12px;
+  padding: 10px 12px;
+  border: 1px solid #d6d3d1;
+  border-left: 4px solid #1d6b45;
+  border-radius: 12px;
+  background: #fffcf8;
+}
+
+.sim-cue[data-who='midwife'] {
+  border-left-color: #0f766e;
+}
+
+.sim-cue[data-who='patient'] {
+  border-left-color: #b45309;
+}
+
+.sim-cue[data-who='alert'] {
+  border-color: #e8b4b4;
+  border-left-color: #9a1020;
+  background: #fdf6f6;
+}
+
+.sim-cue-tag {
+  flex: none;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #1d6b45;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sim-cue[data-who='midwife'] .sim-cue-tag {
+  background: #0f766e;
+}
+
+.sim-cue[data-who='patient'] .sim-cue-tag {
+  background: #b45309;
+}
+
+.sim-cue[data-who='alert'] .sim-cue-tag {
+  background: #9a1020;
+}
+
+.sim-cue .io-lede {
+  margin: 0;
+}
+
+/* Patient speech bubble & Obstetric triage chart */
+.sim-speech {
+  max-width: 42rem;
+  margin: 0 auto 10px;
+  padding: 10px 14px;
+  border: 1px solid #d6c8b4;
+  border-radius: 12px;
+  background: #fff9ef;
+  color: #1c1917;
+  animation: sim-fade-in 0.2s ease-out;
+}
+
+.sim-speech b {
+  display: block;
+  margin-bottom: 3px;
+  color: #b45309;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sim-chart {
+  max-width: 42rem;
+  margin: 10px auto 0;
+  padding: 10px 12px;
+  border: 1px solid #d6d3d1;
+  border-radius: 12px;
+  background: #fffcf8;
+}
+
+.sim-chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #57534e;
+}
+
+.sim-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+}
+
+.sim-chart-cell {
+  padding: 6px 8px;
+  border: 1px solid #e7e5e4;
+  border-radius: 8px;
+  background: #fafaf9;
+}
+
+.sim-chart-cell[data-on] {
+  border-color: #1d6b45;
+  background: #e8f6ee;
+}
+
+.sim-chart-cell small {
+  display: block;
+  color: #78716c;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+}
+
+.sim-chart-cell b {
+  display: block;
+  margin-top: 2px;
+  color: #1c1917;
+  font-size: 0.85rem;
+}
+
+.sim-chart-cell[data-on] b {
+  color: #145c3a;
+}
+
+/* Alert & milestone banners */
+.sim-banner {
+  max-width: 42rem;
+  margin: 10px auto 0;
+  padding: 10px 14px;
+  border: 1.5px solid #1d6b45;
+  border-radius: 12px;
+  background: #e8f6ee;
+  color: #145c3a;
+  font-weight: 600;
+  animation: sim-fade-in 0.25s ease-out;
+}
+
+.sim-banner[data-tone='alert'] {
+  border-color: #b45309;
+  background: #fff4e5;
+  color: #92400e;
+}
+
+.sim-banner[data-tone='bad'] {
+  border-color: #9a1020;
+  background: #fdf2f2;
+  color: #9a1020;
+}
+
+/* Enhanced picture hotspots with clear labels & rub progress */
+.nurse-hit[data-active='true'] {
+  animation: sim-pulse-ring 1.8s ease-out infinite;
+  background: rgba(180, 83, 9, 0.14);
+}
+
+.nurse-hit-tag {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(28, 25, 23, 0.86);
+  color: #fffcf8;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.nurse-hit[data-on] .nurse-hit-tag {
+  background: #1d6b45;
+}
+
+.sim-rub-bar {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(28, 25, 23, 0.45);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sim-rub-bar > i {
+  display: block;
+  height: 100%;
+  background: #4ade80;
+  transition: width 60ms linear;
+}
+
+/* Clinical decision cards & posture cards */
+.sim-decisions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 42rem;
+  margin: 10px auto 0;
+}
+
+.sim-decision {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid #c7c2bc;
+  border-radius: 12px;
+  background: #fff;
+  color: #1c1917;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.sim-decision:hover,
+.sim-decision:focus-visible {
+  border-color: #1c1917;
+  background: #fafaf9;
+}
+
+.sim-decision[data-on] {
+  border-color: #1d6b45;
+  background: #e8f6ee;
+  color: #145c3a;
+}
+
+.sim-decision[data-wrong] {
+  border-color: #9a1020;
+  background: #fdf2f2;
+  color: #9a1020;
+}
+
+.sim-decision-letter {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: #f3eee6;
+  color: #44403c;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.sim-decision[data-on] .sim-decision-letter {
+  background: #1d6b45;
+  color: #fff;
+}
+
+.sim-decision[data-wrong] .sim-decision-letter {
+  background: #9a1020;
+  color: #fff;
+}
+
+.sim-postures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 42rem;
+  margin: 10px auto 0;
+}
+
+.sim-posture {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  border: 1.5px solid #c7c2bc;
+  border-radius: 12px;
+  background: #fff;
+  color: #1c1917;
+  cursor: pointer;
+  text-align: center;
+}
+
+.sim-posture:hover,
+.sim-posture:focus-visible {
+  border-color: #1c1917;
+  background: #fafaf9;
+}
+
+.sim-posture[data-on] {
+  border-color: #1d6b45;
+  background: #e8f6ee;
+  color: #145c3a;
+}
+
+.sim-posture[data-wrong] {
+  border-color: #9a1020;
+  background: #fdf2f2;
+  color: #9a1020;
+}
+
+.sim-posture svg {
+  width: 100%;
+  max-width: 140px;
+  height: 62px;
+  display: block;
+}
+
+.sim-posture b {
+  font-size: 0.88rem;
+}
+
+.sim-posture small {
+  color: #57534e;
+  font-size: 0.72rem;
+}
+
+/* Live stage progress strip (Sterile Field / Separation / Maternal Check) */
+.sim-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 42rem;
+  margin: 8px auto;
+}
+
+.sim-pill {
+  padding: 4px 10px;
+  border: 1px solid #d6d3d1;
+  border-radius: 999px;
+  background: #fff;
+  color: #57534e;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.sim-pill[data-on] {
+  border-color: #1d6b45;
+  background: #e8f6ee;
+  color: #145c3a;
+}
+
+.sim-pill[data-next] {
+  border-color: #b45309;
+  background: #fff4e5;
+  color: #92400e;
+}
+
+/* Active Pushing Coach HUD */
+.sim-push-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-top: 8px;
+  border: 1px solid #d6d3d1;
+  border-radius: 10px;
+  background: #fffcf8;
+  font-size: 0.82rem;
+}
+
+.sim-push-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-weight: 700;
+  background: #e7e5e4;
+  color: #44403c;
+}
+
+.sim-push-badge[data-phase='rise'] {
+  background: #dcfce7;
+  color: #145c3a;
+}
+
+.sim-push-badge[data-phase='fade'] {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+/* Apgar / BBA-BOA scorecard & Placenta vessels inset */
+.sim-apgar {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid #1d6b45;
+  border-radius: 12px;
+  background: #f2fbf6;
+  animation: sim-fade-in 0.25s ease-out;
+}
+
+.sim-apgar-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.sim-apgar-cell {
+  padding: 5px 4px;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  background: #fff;
+  text-align: center;
+}
+
+.sim-apgar-cell small {
+  display: block;
+  color: #57534e;
+  font-size: 0.65rem;
+}
+
+.sim-apgar-cell b {
+  color: #145c3a;
+  font-size: 0.9rem;
+}
+
+.sim-inset {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid #1d6b45;
+  border-radius: 12px;
+  background: #fffcf8;
+  animation: sim-fade-in 0.25s ease-out;
+}
+
+.sim-inset img {
+  width: 72px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #d6d3d1;
+  flex: none;
+}
+
+/* Progress bar inside tool cards (Delayed cord clamping, syringe fill) */
+.sim-bar {
+  width: 100%;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: #e7e5e4;
+  overflow: hidden;
+}
+
+.sim-bar > i {
+  display: block;
+  height: 100%;
+  background: #1d6b45;
+  transition: width 0.2s ease;
+}
+
+.sim-bar[data-tone='blood'] > i {
+  background: #9a1020;
+}
+
+/* Tube fill visual overlay */
+.sim-tube-fill {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 24px;
+  height: 0;
+  border-radius: 0 0 12px 12px;
+  background: rgba(154, 16, 32, 0.58);
+  transition: height 0.35s ease-out;
+  pointer-events: none;
+}
+
+.nurse-hit[data-on] .sim-tube-fill {
+  height: 44%;
+}
+
+/* Drag step compact slot state */
+.nurse-drag-slot[data-ok] {
+  border-style: solid;
+  border-color: #1d6b45;
+  background: #e8f6ee;
+}
+
+.nurse-drag-card[data-selected] {
+  border-color: #b45309;
+  background: #fff4e5;
+  box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.35);
+}
+
+/* Midwife interactive stage */
+.mw-stage {
+  max-width: 42rem;
+  margin: 0 auto 10px;
+}
+
+.mw-canvas-wrap {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #d6d3d1;
+  border-radius: 14px;
+  background: #f5efe3;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.06), 0 8px 24px rgba(28, 25, 23, 0.08);
+}
+
+.mw-canvas-wrap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.mw-hud-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  background: #1c2420;
+  color: #e6f7ec;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+.mw-hud-bar b {
+  color: #7dffb2;
+}
+
+.mw-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.mw-tray {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.mw-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 6px;
+  border: 1.5px solid #a8a29e;
+  border-radius: 12px;
+  background: #fff;
+  color: #1c1917;
+  cursor: grab;
+  touch-action: none;
+  text-align: center;
+}
+
+.mw-tool[data-active] {
+  border-color: #b45309;
+  background: #fff4e5;
+  box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.28);
+}
+
+.mw-tool[data-on] {
+  border-color: #1d6b45;
+  background: #e8f6ee;
+  color: #145c3a;
+  cursor: default;
+}
+
+.mw-tool b {
+  font-size: 0.8rem;
+}
+
+.mw-tool small {
+  font-size: 0.68rem;
+  color: #57534e;
+}
+
+.mw-flex-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.mw-flex-row > .mw-canvas-wrap {
+  flex: 1;
+}
+
+/* Pixel typography overrides for new simulation elements */
+html:not([data-text-style='studio']) .nurse-bench .sim-cue-tag,
+html:not([data-text-style='studio']) .nurse-bench .sim-speech b,
+html:not([data-text-style='studio']) .nurse-bench .sim-chart-head,
+html:not([data-text-style='studio']) .nurse-bench .sim-chart-cell small,
+html:not([data-text-style='studio']) .nurse-bench .nurse-hit-tag,
+html:not([data-text-style='studio']) .nurse-bench .sim-pill,
+html:not([data-text-style='studio']) .nurse-bench .sim-apgar-cell small,
+html:not([data-text-style='studio']) .nurse-bench .mw-hud-bar,
+html:not([data-text-style='studio']) .nurse-bench .mw-tool small,
+html:not([data-text-style='studio']) .nurse-bench .sim-posture small {
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  line-height: 1.6;
+}
+
+html:not([data-text-style='studio']) .nurse-bench .sim-speech,
+html:not([data-text-style='studio']) .nurse-bench .sim-chart-cell b,
+html:not([data-text-style='studio']) .nurse-bench .sim-banner,
+html:not([data-text-style='studio']) .nurse-bench .sim-decision,
+html:not([data-text-style='studio']) .nurse-bench .sim-posture b,
+html:not([data-text-style='studio']) .nurse-bench .sim-push-hud,
+html:not([data-text-style='studio']) .nurse-bench .sim-apgar,
+html:not([data-text-style='studio']) .nurse-bench .sim-inset,
+html:not([data-text-style='studio']) .nurse-bench .mw-tool b {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  line-height: 1.75;
 }

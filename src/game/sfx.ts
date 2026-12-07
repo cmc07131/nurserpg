@@ -70,6 +70,23 @@ export const sfx = {
   trap: () => play([{ f: 220, d: 0.12, type: 'sawtooth', v: 0.05 }, { f: 175, d: 0.18, at: 0.1, type: 'sawtooth', v: 0.05 }]),
   /** One fetal heartbeat through the Doppler: a soft whoosh. */
   doppler: () => play([{ f: 190, d: 0.11, type: 'triangle', v: 0.09, slide: 110 }]),
+  /** Crisp plastic click of a cord clamp snapping shut. */
+  clamp: () => play([{ f: 1480, d: 0.025, type: 'square', v: 0.05 }, { f: 920, d: 0.035, at: 0.02, type: 'triangle', v: 0.06 }]),
+  /** Clean metallic snip of cord scissors. */
+  snip: () => play([{ f: 2200, d: 0.02, type: 'sawtooth', v: 0.03, slide: 800 }, { f: 1600, d: 0.03, at: 0.025, type: 'triangle', v: 0.04, slide: 600 }]),
+  /** Soft plunger click for IM injection or blood draw. */
+  inject: () => play([{ f: 520, d: 0.05, type: 'sine', v: 0.05, slide: 780 }, { f: 880, d: 0.06, at: 0.05, type: 'triangle', v: 0.05 }]),
+  /** Digital scale settling beep. */
+  scale: () => play([{ f: 1046, d: 0.05, type: 'sine', v: 0.05 }, { f: 1318, d: 0.09, at: 0.06, type: 'sine', v: 0.05 }]),
+  /** Soft tactile swipe/rub tick. */
+  swab: () => play([{ f: 420, d: 0.03, type: 'sine', v: 0.03, slide: 540 }]),
+  /** Gentle celebratory triad when a station or milestone completes. */
+  complete: () =>
+    play([
+      { f: 587, d: 0.06, type: 'triangle', v: 0.06 },
+      { f: 784, d: 0.06, at: 0.06, type: 'triangle', v: 0.06 },
+      { f: 1175, d: 0.14, at: 0.12, type: 'triangle', v: 0.06 },
+    ]),
   door: () => play([{ f: 330, d: 0.18, type: 'triangle', v: 0.1, slide: 660 }]),
   battle: () =>
     play([

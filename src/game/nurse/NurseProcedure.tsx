@@ -7,24 +7,25 @@ import { textStyleLabel, useSettings } from '../settings'
 import { DragSteps, StationButtons } from '../station/face'
 import { advance, arrange, choose, tap, type Station, type StationRun } from '../station/play'
 import type { BenchResult, PerformJob } from '../store'
-import { AskScene, LookPicture, Plate, plateSrc, type AskKey } from './art'
+import { AskScene, FieldProgress, LookPicture, PlanScene, Plate, PositionScene, plateSrc, type AskKey } from './art'
 import { NURSE_MARKS, checkNurse, freshNurse, type NurseRun } from './model'
 import { BloodScene, DrugScene, MotherScene, NewbornScene, PlacentaScene, PushCoach, SeparationScene } from './scenes'
 import { NURSE_STATIONS } from './stations'
 import { NURSE_TITLES, nurseGoals } from './steps'
 
-const PLATES: Record<string, { file: string; alt: string }> = {
-  plan: { file: 'room', alt: 'The A&E resuscitation room, with Mrs Lai on the bed.' },
-  position: { file: 'lithotomy-frame', alt: 'The bed frame used for a dorsal recumbent position.' },
-  field: { file: 'prepare', alt: 'The delivery trolley laid out in the resuscitation room.' },
-}
-
 const HANDS = new Set(['push', 'newborn', 'drug', 'separation', 'placenta', 'blood', 'mother'])
+
+function speakerFor(key: string): { who: 'midwife' | 'patient' | 'alert' | 'nurse'; tag: string } {
+  if (key === 'history') return { who: 'patient', tag: 'Bedside' }
+  if (key === 'signs') return { who: 'alert', tag: 'Alert' }
+  if (key === 'plan') return { who: 'nurse', tag: 'Decision' }
+  return { who: 'midwife', tag: 'Ms Chiu' }
+}
 
 function lineFor(station: Station, itemId: string, run: StationRun) {
   const item = station.items.find((row) => row.id === itemId)
   if (!item) return ''
-  if (run.bad[station.key] && !run.done[itemId]) return station.kind === 'choice' ? (item.feedback ?? item.finding) : 'Out of order.'
+  if (run.bad[station.key] && !run.done[itemId]) return station.kind === 'choice' ? (item.feedback ?? item.finding) : 'Out of order. Follow the clinical sequence.'
   const all = station.items.every((row) => run.done[row.id])
   if (station.key === 'field' && all) return `${item.finding} Good. Now we are well prepared.`
   if (station.key === 'push' && all) return 'Good coaching! We prevent mother from exhaustion and prevent baby from hypoxia.'
@@ -35,39 +36,49 @@ function lineFor(station: Station, itemId: string, run: StationRun) {
 
 function NurseStep({ station, run, api }: { station: Station; run: NurseRun; api: BenchApi<NurseRun> }) {
   const [line, setLine] = useState('')
+  const [lastAsked, setLastAsked] = useState<AskKey | null>(null)
   const bad = Boolean(run.bad[station.key])
+
   function press(id: string) {
     const cur = api.runRef.current
     const patch = station.kind === 'tap' ? tap(cur, station, id) : station.kind === 'choice' ? choose(cur, station, id) : advance(cur, station, id)
     if (!patch) return
     const next = api.upd(patch)
-    if (next.bad[station.key]) sfx.bump()
-    else sfx.select()
+    if (station.key === 'history') setLastAsked(id as AskKey)
+    if (next.bad[station.key]) {
+      sfx.bump()
+    } else if (station.items.every((row) => next.done[row.id]) || (station.kind === 'choice' && next.done[id])) {
+      sfx.complete()
+    } else {
+      sfx.select()
+    }
     setLine(lineFor(station, id, next))
   }
+
   function miss(text: string) {
     sfx.bump()
     setLine(text)
   }
+
   function drop(placed: (string | null)[]) {
     const patch = arrange(api.runRef.current, station, placed)
     if (!patch) return
     const next = api.upd(patch)
     const all = station.items.every((item) => next.done[item.id])
     if (all) {
-      sfx.select()
+      sfx.complete()
       setLine('Good. Now we are well prepared.')
       return
     }
     if (placed.every((id) => id)) {
       sfx.bump()
-      setLine('That order does not follow her steps. Drag them again.')
+      setLine('That order does not follow her steps. Drag or tap them again.')
       return
     }
     sfx.select()
     setLine('')
   }
-  const plate = PLATES[station.key]
+
   const asked: Record<AskKey, boolean> = {
     contractions: Boolean(run.done.contractions),
     membraneRupture: Boolean(run.done.membraneRupture),
@@ -77,17 +88,36 @@ function NurseStep({ station, run, api }: { station: Station; run: NurseRun; api
     medicalHistory: Boolean(run.done.medicalHistory),
     allergy: Boolean(run.done.allergy),
   }
+
+  const cue = speakerFor(station.key)
+  const customView =
+    HANDS.has(station.key) ||
+    station.key === 'history' ||
+    station.key === 'signs' ||
+    station.key === 'plan' ||
+    station.key === 'position'
+
   return (
     <>
-      <p className="io-lede">{station.lede}</p>
-      {station.key === 'history' && <AskScene on={asked} onAsk={press} />}
+      <div className="sim-cue" data-who={cue.who}>
+        <span className="sim-cue-tag">{cue.tag}</span>
+        <p className="io-lede">{station.lede}</p>
+      </div>
+      {station.key === 'history' && <AskScene on={asked} onAsk={press} lastAsked={lastAsked} />}
       {station.key === 'signs' && (
         <LookPicture
           on={{ crowning: Boolean(run.done.crowning), perineum: Boolean(run.done.perineum), anus: Boolean(run.done.anus), push: Boolean(run.done.push) }}
           onSign={press}
         />
       )}
-      {plate && <Plate src={plateSrc(plate.file)} alt={plate.alt} />}
+      {station.key === 'plan' && <PlanScene station={station} run={run} onChoose={press} />}
+      {station.key === 'position' && <PositionScene station={station} run={run} onChoose={press} />}
+      {station.key === 'field' && (
+        <>
+          <Plate src={plateSrc('prepare')} alt="The delivery trolley laid out in the resuscitation room." />
+          <FieldProgress done={run.done} />
+        </>
+      )}
       {station.key === 'push' && <PushCoach rise={Boolean(run.done['push-rise'])} fade={Boolean(run.done['push-fade'])} onCoach={press} onMiss={miss} />}
       {station.key === 'newborn' && <NewbornScene done={run.done} onAct={press} onMiss={miss} />}
       {station.key === 'drug' && <DrugScene done={run.done} onAct={press} />}
@@ -98,7 +128,7 @@ function NurseStep({ station, run, api }: { station: Station; run: NurseRun; api
       {station.drag ? (
         <DragSteps station={station} run={run} testId={(id) => `nurse-${id}`} onArrange={drop} />
       ) : (
-        !HANDS.has(station.key) && station.key !== 'history' && station.key !== 'signs' && <StationButtons station={station} run={run} testId={(id) => `nurse-${id}`} onPress={press} />
+        !customView && <StationButtons station={station} run={run} testId={(id) => `nurse-${id}`} onPress={press} />
       )}
       <p className="nurse-say" data-bad={bad || undefined}>
         {line}

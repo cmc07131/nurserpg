@@ -1,9 +1,11 @@
 /**
- * Stations 6–12 are things the nurse does on the picture: coach a live contraction,
- * use the newborn tools, palpate then inject, find the separation signs, weigh the
- * placenta, drag the cord blood, and check the mother.
+ * Stations 6–12 interactive bedside scenes for the A&E nurse bench:
+ * live CTG push coaching, newborn timing/drying/Apgar/60s clamping, palpate-then-IM syntometrine,
+ * placental separation signs, placenta inspection + vessels inset + scale, cord blood draw + tube fill,
+ * and postpartum maternal check + handover.
  */
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { sfx } from '../sfx'
 import { plateSrc } from './art'
 import { BIRTH_CLOCK_RATE, fhrAt, toco, wavePhase, type WavePhase } from './ctg'
 
@@ -12,6 +14,11 @@ type Act = (id: string) => void
 type Miss = (text: string) => void
 
 const PHASE_WORD: Record<WavePhase, string> = { rise: 'RISING', fade: 'FADING', rest: 'BETWEEN' }
+const PHASE_GUIDE: Record<WavePhase, string> = {
+  rise: '↗ WAVE RISING — Coach PUSH now!',
+  fade: '↘ WAVE FADING — Coach PANT & REST!',
+  rest: '— Rest between contractions',
+}
 
 function Frame({ src, alt, children }: { src: string; alt: string; children?: ReactNode }) {
   return (
@@ -28,25 +35,36 @@ function useRub(onDone: () => void, need = 72) {
   const dist = useRef(0)
   const last = useRef<{ x: number; y: number } | null>(null)
   const fired = useRef(false)
+  const [pct, setPct] = useState(0)
   return {
-    onPointerDown(e: ReactPointerEvent) {
-      if (fired.current) return
-      dist.current = 0
-      last.current = { x: e.clientX, y: e.clientY }
-      e.currentTarget.setPointerCapture(e.pointerId)
-    },
-    onPointerMove(e: ReactPointerEvent) {
-      if (!last.current || fired.current) return
-      dist.current += Math.hypot(e.clientX - last.current.x, e.clientY - last.current.y)
-      last.current = { x: e.clientX, y: e.clientY }
-      if (dist.current >= need) {
-        fired.current = true
+    pct,
+    handlers: {
+      onPointerDown(e: ReactPointerEvent) {
+        if (fired.current) return
+        dist.current = 0
+        setPct(0)
+        last.current = { x: e.clientX, y: e.clientY }
+        e.currentTarget.setPointerCapture(e.pointerId)
+      },
+      onPointerMove(e: ReactPointerEvent) {
+        if (!last.current || fired.current) return
+        const step = Math.hypot(e.clientX - last.current.x, e.clientY - last.current.y)
+        dist.current += step
+        last.current = { x: e.clientX, y: e.clientY }
+        const nextPct = Math.min(100, Math.round((dist.current / need) * 100))
+        setPct(nextPct)
+        if (step > 4 && nextPct % 25 < 6) sfx.swab()
+        if (dist.current >= need) {
+          fired.current = true
+          last.current = null
+          setPct(100)
+          onDone()
+        }
+      },
+      onPointerUp() {
         last.current = null
-        onDone()
-      }
-    },
-    onPointerUp() {
-      last.current = null
+        if (!fired.current) setPct(0)
+      },
     },
   }
 }
@@ -54,33 +72,45 @@ function useRub(onDone: () => void, need = 72) {
 function Hot({
   id,
   label,
+  tag,
   on,
+  active = false,
   style,
   onPress,
   rub,
 }: {
   id: string
   label: string
+  tag?: string
   on: boolean
+  active?: boolean
   style: CSSProperties
   onPress?: () => void
   rub?: () => void
 }) {
-  const bind = useRub(() => rub?.())
+  const { pct, handlers } = useRub(() => rub?.())
   return (
     <button
       type="button"
       className="nurse-hit"
       data-testid={id}
       data-on={on || undefined}
+      data-active={active && !on ? 'true' : undefined}
       aria-label={label}
       aria-pressed={on}
       style={style}
       onClick={rub ? undefined : onPress}
-      onPointerDown={rub && !on ? bind.onPointerDown : undefined}
-      onPointerMove={rub && !on ? bind.onPointerMove : undefined}
-      onPointerUp={rub && !on ? bind.onPointerUp : undefined}
-    />
+      onPointerDown={rub && !on ? handlers.onPointerDown : undefined}
+      onPointerMove={rub && !on ? handlers.onPointerMove : undefined}
+      onPointerUp={rub && !on ? handlers.onPointerUp : undefined}
+    >
+      {rub && !on && pct > 0 && (
+        <span className="sim-rub-bar" aria-hidden="true">
+          <i style={{ width: `${pct}%` }} />
+        </span>
+      )}
+      {tag && <span className="nurse-hit-tag">{on ? `✓ ${tag}` : tag}</span>}
+    </button>
   )
 }
 
@@ -92,6 +122,7 @@ function Draggable({
   label,
   children,
   onDrop,
+  onClick,
 }: {
   testId: string
   className?: string
@@ -100,6 +131,7 @@ function Draggable({
   label: string
   children: ReactNode
   onDrop: (target: HTMLElement | null) => void
+  onClick?: () => void
 }) {
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null)
   const origin = useRef<{ x: number; y: number } | null>(null)
@@ -120,7 +152,10 @@ function Draggable({
     origin.current = null
     moved.current = false
     setGhost(null)
-    if (!went) return
+    if (!went) {
+      onClick?.()
+      return
+    }
     const el = document.elementFromPoint(e.clientX, e.clientY)
     onDrop(el?.closest<HTMLElement>('[data-drop]') ?? null)
   }
@@ -151,11 +186,12 @@ function drawCtg(cv: HTMLCanvasElement, ms: number) {
   c.fillStyle = '#102018'
   c.fillRect(0, 0, w, h)
   const fhrTop = 10
-  const fhrH = h * 0.58
+  const fhrH = h * 0.56
   const split = fhrTop + fhrH + 8
   const tocoTop = split + 6
   const tocoH = h - tocoTop - 8
   const yBpm = (bpm: number) => fhrTop + fhrH - ((bpm - 80) / 120) * fhrH
+  // Normal 110–160 bpm band
   c.fillStyle = 'rgba(80, 190, 120, 0.16)'
   c.fillRect(0, yBpm(160), w, yBpm(110) - yBpm(160))
   c.strokeStyle = 'rgba(180, 220, 190, 0.18)'
@@ -166,6 +202,10 @@ function drawCtg(cv: HTMLCanvasElement, ms: number) {
     c.lineTo(w, yBpm(bpm))
     c.stroke()
   }
+  c.fillStyle = 'rgba(180, 225, 195, 0.65)'
+  c.font = '10px ui-monospace, monospace'
+  c.fillText('160', 4, yBpm(160) + 10)
+  c.fillText('110', 4, yBpm(110) - 3)
   c.strokeStyle = 'rgba(140, 190, 230, 0.2)'
   for (let i = 1; i <= 3; i++) {
     const y = tocoTop + (tocoH * i) / 4
@@ -199,6 +239,12 @@ function drawCtg(cv: HTMLCanvasElement, ms: number) {
   c.strokeStyle = '#8ec8ff'
   c.lineWidth = 1.8
   c.stroke()
+  // Live leading edge dot on TOCO
+  const curTocoY = tocoTop + tocoH - toco(ms) * (tocoH - 2)
+  c.fillStyle = '#ffffff'
+  c.beginPath()
+  c.arc(w - 3, curTocoY, 3.2, 0, Math.PI * 2)
+  c.fill()
   c.strokeStyle = 'rgba(255,255,255,0.55)'
   c.beginPath()
   c.moveTo(w - 1, fhrTop)
@@ -218,7 +264,7 @@ export function PushCoach({ rise, fade, onCoach, onMiss }: { rise: boolean; fade
       const ms = now - t0
       const cv = canvas.current
       if (cv) drawCtg(cv, ms)
-      if (now - lastUi > 200) {
+      if (now - lastUi > 160) {
         lastUi = now
         const next = wavePhase(ms)
         setPhase((prev) => (prev === next ? prev : next))
@@ -234,9 +280,10 @@ export function PushCoach({ rise, fade, onCoach, onMiss }: { rise: boolean; fade
     if (id === 'push-rise') {
       if (rise) return
       if (phase !== 'rise') {
-        onMiss('The wave is not rising. Watch the trace.')
+        onMiss('The wave is not rising. Wait until the contraction climbs on the trace.')
         return
       }
+      sfx.select()
       onCoach('push-rise')
       return
     }
@@ -246,9 +293,10 @@ export function PushCoach({ rise, fade, onCoach, onMiss }: { rise: boolean; fade
       return
     }
     if (phase !== 'fade') {
-      onMiss('The wave is not fading. Watch the trace.')
+      onMiss('The wave is not fading yet. Wait for the contraction to peak and drop.')
       return
     }
+    sfx.complete()
     onCoach('push-fade')
   }
   return (
@@ -257,18 +305,24 @@ export function PushCoach({ rise, fade, onCoach, onMiss }: { rise: boolean; fade
         <canvas ref={canvas} />
         <div className="nurse-ctg-bar">
           <span>
-            <i>FHR</i> {bpm}
+            <i>FHR</i> {bpm} bpm
           </span>
           <span>
             <i>TOCO</i> {PHASE_WORD[phase]}
           </span>
         </div>
       </div>
+      <div className="sim-push-hud">
+        <span className="sim-push-badge" data-phase={phase}>
+          {PHASE_GUIDE[phase]}
+        </span>
+        <span>{rise && fade ? '✓ Synced! O₂ steady' : rise ? '1/2 · Ready for fade' : 'Watch trace'}</span>
+      </div>
       <button type="button" className="nurse-coach" data-testid="nurse-push-rise" data-on={rise || undefined} data-live={phase === 'rise' || undefined} onClick={() => coach('push-rise')}>
-        Wave rising: deep breath in, hold, and push down toward your bottom
+        {rise ? '✓ ' : ''}Wave rising: deep breath in, hold, and push down toward your bottom
       </button>
       <button type="button" className="nurse-coach" data-testid="nurse-push-fade" data-on={fade || undefined} data-live={phase === 'fade' || undefined} onClick={() => coach('push-fade')}>
-        Wave fading: pause, rest, and light pant or blow breaths
+        {fade ? '✓ ' : ''}Wave fading: pause, rest, and light pant or blow breaths
       </button>
     </div>
   )
@@ -289,6 +343,14 @@ export function NewbornScene({ done, onAct, onMiss }: { done: Done; onAct: Act; 
   const ready = seconds >= 60
   const shown = Math.min(599, Math.floor(seconds))
   const clock = `${String(Math.floor(shown / 60)).padStart(2, '0')}:${String(shown % 60).padStart(2, '0')}`
+  const pct60 = Math.min(100, Math.round((seconds / 60) * 100))
+
+  const step1 = !done['newborn-time']
+  const step2 = Boolean(done['newborn-time']) && !done['newborn-dry']
+  const step3 = Boolean(done['newborn-dry']) && !done['newborn-apgar']
+  const step4 = Boolean(done['newborn-apgar']) && !done['newborn-cord']
+  const step5 = Boolean(done['newborn-cord']) && !done['newborn-handover']
+
   return (
     <div className="nurse-sim">
       <Frame src={plateSrc('birth-time')} alt="The newborn just born, with the clock for the time of birth.">
@@ -296,106 +358,327 @@ export function NewbornScene({ done, onAct, onMiss }: { done: Done; onAct: Act; 
           <i>BIRTH</i>
           <b>{clock}</b>
         </p>
-        <Hot id="nurse-newborn-time" label="Mark the time of birth" on={Boolean(done['newborn-time'])} onPress={() => onAct('newborn-time')} style={{ left: '4%', top: '2%', width: '22%', height: '28%' }} />
-        <Hot id="nurse-baby" label="Rub the baby dry" on={Boolean(done['newborn-dry'])} rub={() => onAct('newborn-dry')} style={{ left: '40%', top: '44%', width: '32%', height: '32%' }} />
+        <Hot
+          id="nurse-newborn-time"
+          label="Mark the time of birth"
+          tag="1. Clock"
+          active={step1}
+          on={Boolean(done['newborn-time'])}
+          onPress={() => onAct('newborn-time')}
+          style={{ left: '4%', top: '2%', width: '22%', height: '28%' }}
+        />
+        <Hot
+          id="nurse-baby"
+          label="Rub the baby dry"
+          tag="2. Rub dry"
+          active={step2}
+          on={Boolean(done['newborn-dry'])}
+          rub={() => onAct('newborn-dry')}
+          style={{ left: '40%', top: '44%', width: '32%', height: '32%' }}
+        />
       </Frame>
       <div className="nurse-objects">
-        <button type="button" className="nurse-object" data-testid="nurse-newborn-apgar" data-on={done['newborn-apgar'] || undefined} onClick={() => onAct('newborn-apgar')}>
-          <b>BBA/BOA chart</b>
-          <small>Score the Apgar</small>
+        <button
+          type="button"
+          className="nurse-object"
+          data-testid="nurse-newborn-apgar"
+          data-on={done['newborn-apgar'] || undefined}
+          style={step3 ? { borderColor: '#b45309', background: '#fff4e5' } : undefined}
+          onClick={() => onAct('newborn-apgar')}
+        >
+          <b>3. BBA/BOA chart</b>
+          <small>{done['newborn-apgar'] ? '✓ Apgar 9/10 scored' : 'Score the Apgar'}</small>
         </button>
-        <button type="button" className="nurse-object" data-testid="nurse-newborn-cord" data-on={done['newborn-cord'] || undefined} data-ready={ready || undefined} onClick={() => (ready ? onAct('newborn-cord') : onMiss('Wait. Clamp and cut the cord only after 60 seconds.'))}>
-          <b>Kidney dish</b>
-          <small>{ready ? 'Clamps, scissors, forceps' : `${Math.min(60, Math.floor(seconds))} / 60 s`}</small>
+        <button
+          type="button"
+          className="nurse-object"
+          data-testid="nurse-newborn-cord"
+          data-on={done['newborn-cord'] || undefined}
+          data-ready={ready || undefined}
+          style={step4 && ready ? { borderColor: '#b45309', background: '#fff4e5' } : undefined}
+          onClick={() => {
+            if (!ready) {
+              onMiss('Wait. Delayed cord clamping: clamp and cut only after 60 seconds.')
+              return
+            }
+            sfx.snip()
+            onAct('newborn-cord')
+          }}
+        >
+          <b>4. Kidney dish</b>
+          <small>{done['newborn-cord'] ? '✓ Clamped & cut (>60s)' : ready ? '60s reached · Clamp & cut!' : `Wait ${Math.min(60, Math.floor(seconds))} / 60 s`}</small>
+          <span className="sim-bar" aria-hidden="true">
+            <i style={{ width: `${pct60}%` }} />
+          </span>
         </button>
-        <button type="button" className="nurse-object" data-testid="nurse-newborn-handover" data-on={done['newborn-handover'] || undefined} onClick={() => onAct('newborn-handover')}>
-          <b>Baby team</b>
-          <small>Resuscitation room</small>
+        <button
+          type="button"
+          className="nurse-object"
+          data-testid="nurse-newborn-handover"
+          data-on={done['newborn-handover'] || undefined}
+          style={step5 ? { borderColor: '#b45309', background: '#fff4e5' } : undefined}
+          onClick={() => onAct('newborn-handover')}
+        >
+          <b>5. Baby team</b>
+          <small>{done['newborn-handover'] ? '✓ Handed over' : 'Resuscitation room'}</small>
         </button>
       </div>
+      {done['newborn-apgar'] && (
+        <div className="sim-apgar">
+          <b>1-Min Apgar Score: 9 / 10 (Vigorous newborn)</b>
+          <div className="sim-apgar-row">
+            <div className="sim-apgar-cell">
+              <small>Appear</small>
+              <b>1</b>
+            </div>
+            <div className="sim-apgar-cell">
+              <small>Pulse</small>
+              <b>2</b>
+            </div>
+            <div className="sim-apgar-cell">
+              <small>Grimace</small>
+              <b>2</b>
+            </div>
+            <div className="sim-apgar-cell">
+              <small>Activity</small>
+              <b>2</b>
+            </div>
+            <div className="sim-apgar-cell">
+              <small>Respir</small>
+              <b>2</b>
+            </div>
+          </div>
+        </div>
+      )}
+      {done['newborn-handover'] && (
+        <div className="sim-inset">
+          <img src={plateSrc('birth-show')} alt="Baby wrapped warm and shown to Mrs Lai before baby team handover." />
+          <span>Baby girl handed over safely to the baby team in the resuscitation room.</span>
+        </div>
+      )}
     </div>
   )
 }
 
 export function DrugScene({ done, onAct }: { done: Done; onAct: Act }) {
   const palpated = Boolean(done['drug-palpate'])
+  const given = Boolean(done['drug-give'])
   return (
     <div className="nurse-sim">
       <Frame src={plateSrc('drug-palpate')} alt="Gloved hands over the abdomen, ready to palpate.">
-        <Hot id="nurse-drug-abdomen" label="Palpate the abdomen" on={palpated} rub={() => onAct('drug-palpate')} style={{ left: '18%', top: '18%', width: '64%', height: '64%' }} />
-        {palpated && <p className="nurse-readout">Only one baby. No twins.</p>}
+        <Hot
+          id="nurse-drug-abdomen"
+          label="Palpate the abdomen"
+          tag="1. Rub to palpate"
+          active={!palpated}
+          on={palpated}
+          rub={() => onAct('drug-palpate')}
+          style={{ left: '18%', top: '18%', width: '64%', height: '64%' }}
+        />
+        {palpated && <p className="nurse-readout">✓ Palpation: Only one baby. No twins.</p>}
       </Frame>
       <Frame src={plateSrc('drug-thigh')} alt="A syringe at the thigh for syntometrine.">
-        <Hot id="nurse-drug-thigh" label="Syntometrine IM into the thigh" on={Boolean(done['drug-give'])} onPress={() => onAct('drug-give')} style={{ left: '28%', top: '32%', width: '44%', height: '36%' }} />
+        <Hot
+          id="nurse-drug-thigh"
+          label="Syntometrine IM into the thigh"
+          tag={palpated ? '2. Inject IM 90°' : 'Palpate belly first'}
+          active={palpated && !given}
+          on={given}
+          onPress={() => {
+            if (palpated) sfx.inject()
+            onAct('drug-give')
+          }}
+          style={{ left: '28%', top: '32%', width: '44%', height: '36%' }}
+        />
+        {given && <p className="nurse-readout">✓ Syntometrine IM given into anterolateral thigh.</p>}
       </Frame>
     </div>
   )
 }
 
 export function SeparationScene({ done, onAct }: { done: Done; onAct: Act }) {
-  return (
-    <Frame src={plateSrc('separation')} alt="The cord and the vulva after the birth.">
-      <Hot id="nurse-sep-abdomen" label="Firm, globular uterus, risen" on={Boolean(done['sep-abdomen'])} onPress={() => onAct('sep-abdomen')} style={{ left: '8%', top: '18%', width: '30%', height: '40%' }} />
-      <Hot id="nurse-sep-cord" label="Lengthening of the cord" on={Boolean(done['sep-cord'])} onPress={() => onAct('sep-cord')} style={{ left: '43%', top: '18%', width: '14%', height: '46%' }} />
-      <Hot id="nurse-sep-blood" label="Sudden gush of blood" on={Boolean(done['sep-blood'])} onPress={() => onAct('sep-blood')} style={{ left: '40%', top: '66%', width: '20%', height: '10%' }} />
-      <Hot id="nurse-sep-placenta" label="Placenta visible at the vulva" on={Boolean(done['sep-placenta'])} onPress={() => onAct('sep-placenta')} style={{ left: '24%', top: '76%', width: '52%', height: '16%' }} />
-    </Frame>
-  )
-}
-
-export function PlacentaScene({ done, onAct }: { done: Done; onAct: Act }) {
-  const weighed = Boolean(done['placenta-weight'])
+  const signs = [
+    { id: 'sep-cord', label: 'Cord lengthening' },
+    { id: 'sep-blood', label: 'Gush of blood' },
+    { id: 'sep-abdomen', label: 'Firm globular uterus' },
+    { id: 'sep-placenta', label: 'Placenta at vulva' },
+  ]
   return (
     <div className="nurse-sim">
-      <Frame src={plateSrc('placenta')} alt="The placenta laid out for checking.">
-        <Hot id="nurse-placenta-vessels" label="Vessels in the cord" on={Boolean(done['placenta-vessels'])} onPress={() => onAct('placenta-vessels')} style={{ left: '48%', top: '36%', width: '14%', height: '14%' }} />
-        <Hot id="nurse-placenta-insertion" label="Cord insertion" on={Boolean(done['placenta-insertion'])} onPress={() => onAct('placenta-insertion')} style={{ left: '44%', top: '48%', width: '14%', height: '10%' }} />
-        <Hot id="nurse-placenta-complete" label="Membranes and cotyledons" on={Boolean(done['placenta-complete'])} onPress={() => onAct('placenta-complete')} style={{ left: '34%', top: '56%', width: '32%', height: '14%' }} />
-        <Draggable testId="nurse-placenta-weight" className="nurse-hit nurse-weigh" label="Weigh the placenta" on={weighed} style={{ left: '36%', top: '68%', width: '28%', height: '12%' }} onDrop={(target) => target?.dataset.drop === 'placenta-weight' && onAct('placenta-weight')}>
-          Weigh
-        </Draggable>
+      <Frame src={plateSrc('separation')} alt="The cord and the vulva after the birth.">
+        <Hot id="nurse-sep-abdomen" label="Firm, globular uterus, risen" tag="Uterus risen" active={!done['sep-abdomen']} on={Boolean(done['sep-abdomen'])} onPress={() => onAct('sep-abdomen')} style={{ left: '8%', top: '18%', width: '30%', height: '40%' }} />
+        <Hot id="nurse-sep-cord" label="Lengthening of the cord" tag="Cord" active={!done['sep-cord']} on={Boolean(done['sep-cord'])} onPress={() => onAct('sep-cord')} style={{ left: '43%', top: '18%', width: '14%', height: '46%' }} />
+        <Hot id="nurse-sep-blood" label="Sudden gush of blood" tag="Blood" active={!done['sep-blood']} on={Boolean(done['sep-blood'])} onPress={() => onAct('sep-blood')} style={{ left: '40%', top: '66%', width: '20%', height: '10%' }} />
+        <Hot id="nurse-sep-placenta" label="Placenta visible at the vulva" tag="At vulva" active={!done['sep-placenta']} on={Boolean(done['sep-placenta'])} onPress={() => onAct('sep-placenta')} style={{ left: '24%', top: '76%', width: '52%', height: '16%' }} />
       </Frame>
-      <div className="nurse-scale" data-testid="nurse-scale" data-drop="placenta-weight" data-placed={weighed ? 'placenta-weight' : undefined} data-grams={weighed ? 550 : 0}>
-        <b>{weighed ? '550 g' : '0 g'}</b>
-        <span>Scale</span>
+      <div className="sim-strip">
+        {signs.map((s) => (
+          <span key={s.id} className="sim-pill" data-on={done[s.id] || undefined}>
+            {done[s.id] ? '✓ ' : '○ '}
+            {s.label}
+          </span>
+        ))}
       </div>
     </div>
   )
 }
 
-export function BloodScene({ done, onAct }: { done: Done; onAct: Act }) {
-  function dropSyringe(target: HTMLElement | null) {
-    const drop = target?.dataset.drop
-    if (drop === 'blood-draw' || drop === 'blood-red' || drop === 'blood-purple') onAct(drop)
-    else onAct('blood-syringe')
-  }
+export function PlacentaScene({ done, onAct }: { done: Done; onAct: Act }) {
+  const weighed = Boolean(done['placenta-weight'])
+  const vesselsDone = Boolean(done['placenta-vessels'])
   return (
     <div className="nurse-sim">
-      <div className="nurse-objects">
-        <Draggable testId="nurse-blood-syringe" className="nurse-object" label="10 ml syringe" on={Boolean(done['blood-syringe'])} onDrop={dropSyringe}>
-          <b>10 ml syringe</b>
-          <small>Drag it to the vein, then the bottles</small>
+      <Frame src={plateSrc('placenta')} alt="The placenta laid out for checking.">
+        <Hot id="nurse-placenta-vessels" label="Vessels in the cord" tag="Vessels" active={!vesselsDone} on={vesselsDone} onPress={() => onAct('placenta-vessels')} style={{ left: '48%', top: '32%', width: '18%', height: '16%' }} />
+        <Hot id="nurse-placenta-insertion" label="Cord insertion" tag="Insertion" active={!done['placenta-insertion']} on={Boolean(done['placenta-insertion'])} onPress={() => onAct('placenta-insertion')} style={{ left: '38%', top: '46%', width: '24%', height: '12%' }} />
+        <Hot id="nurse-placenta-complete" label="Membranes and cotyledons" tag="Cotyledons" active={!done['placenta-complete']} on={Boolean(done['placenta-complete'])} onPress={() => onAct('placenta-complete')} style={{ left: '32%', top: '57%', width: '36%', height: '13%' }} />
+        <Draggable
+          testId="nurse-placenta-weight"
+          className="nurse-hit nurse-weigh"
+          label="Weigh the placenta"
+          on={weighed}
+          style={{ left: '34%', top: '70%', width: '32%', height: '13%' }}
+          onClick={() => {
+            if (!weighed) {
+              sfx.scale()
+              onAct('placenta-weight')
+            }
+          }}
+          onDrop={(target) => {
+            if (target?.dataset.drop === 'placenta-weight') {
+              sfx.scale()
+              onAct('placenta-weight')
+            }
+          }}
+        >
+          {weighed ? '✓ Weighed' : 'Drag to Scale'}
         </Draggable>
-        <div className="nurse-object nurse-drop" data-testid="nurse-blood-vein" data-drop="blood-draw" data-on={done['blood-draw'] || undefined}>
-          <b>Placenta vein</b>
-          <small>Draw here</small>
+      </Frame>
+      <div className="nurse-scale" data-testid="nurse-scale" data-drop="placenta-weight" data-placed={weighed ? 'placenta-weight' : undefined} data-grams={weighed ? 550 : 0} data-on={weighed || undefined}>
+        <b>{weighed ? '550 g' : '0 g'}</b>
+        <span>{weighed ? '✓ Normal term placenta' : 'Digital Scale · Drop placenta here'}</span>
+      </div>
+      {vesselsDone && (
+        <div className="sim-inset">
+          <img src={plateSrc('vessels')} alt="Cross-section of the umbilical cord showing two arteries and one vein." />
+          <span>
+            <b>Cord Cross-Section:</b> 2 arteries + 1 vein — all vessels intact.
+          </span>
         </div>
-        <Draggable testId="nurse-blood-label" className="nurse-object" label="Label" on={Boolean(done['blood-label'])} onDrop={(target) => target?.dataset.drop === 'blood-label' && onAct('blood-label')}>
-          <b>Label</b>
-          <small>Mrs Lai, date, time</small>
+      )}
+    </div>
+  )
+}
+
+export function BloodScene({ done, onAct }: { done: Done; onAct: Act }) {
+  const hasSyringe = Boolean(done['blood-syringe'])
+  const drawn = Boolean(done['blood-draw'])
+  const redDone = Boolean(done['blood-red'])
+  const purpleDone = Boolean(done['blood-purple'])
+  const labelled = Boolean(done['blood-label'])
+
+  function dropSyringe(target: HTMLElement | null) {
+    const drop = target?.dataset.drop
+    if (drop === 'blood-draw' || drop === 'blood-red' || drop === 'blood-purple') {
+      if (drop === 'blood-draw') sfx.inject()
+      onAct(drop)
+    } else {
+      onAct('blood-syringe')
+    }
+  }
+
+  const fillPct = purpleDone ? 10 : redDone ? 55 : drawn ? 100 : 0
+
+  return (
+    <div className="nurse-sim">
+      <div className="sim-strip">
+        <span className="sim-pill" data-on={hasSyringe || undefined} data-next={!hasSyringe || undefined}>
+          1. 10 ml Syringe
+        </span>
+        <span className="sim-pill" data-on={drawn || undefined} data-next={(hasSyringe && !drawn) || undefined}>
+          2. Draw Vein
+        </span>
+        <span className="sim-pill" data-on={redDone || undefined} data-next={(drawn && !redDone) || undefined}>
+          3. Red (TSH) 1st
+        </span>
+        <span className="sim-pill" data-on={purpleDone || undefined} data-next={(redDone && !purpleDone) || undefined}>
+          4. Purple (G6PD) 2nd
+        </span>
+        <span className="sim-pill" data-on={labelled || undefined} data-next={(purpleDone && !labelled) || undefined}>
+          5. Label Both
+        </span>
+      </div>
+      <div className="nurse-objects">
+        <Draggable
+          testId="nurse-blood-syringe"
+          className="nurse-object"
+          label="10 ml syringe"
+          on={hasSyringe}
+          onClick={() => !hasSyringe && onAct('blood-syringe')}
+          onDrop={dropSyringe}
+        >
+          <b>10 ml syringe</b>
+          <small>{drawn ? 'Blood drawn · Drag to Red then Purple' : hasSyringe ? 'In hand · Drag to placenta vein' : 'Tap or drag to pick up'}</small>
+          <span className="sim-bar" data-tone="blood" aria-hidden="true">
+            <i style={{ width: `${fillPct}%` }} />
+          </span>
+        </Draggable>
+        <div
+          className="nurse-object nurse-drop"
+          data-testid="nurse-blood-vein"
+          data-drop="blood-draw"
+          data-on={drawn || undefined}
+          onClick={() => hasSyringe && !drawn && (sfx.inject(), onAct('blood-draw'))}
+        >
+          <b>Placenta vein</b>
+          <small>{drawn ? '✓ 10 ml cord blood drawn' : 'Drop syringe here to draw'}</small>
+        </div>
+        <Draggable
+          testId="nurse-blood-label"
+          className="nurse-object"
+          label="Label"
+          on={labelled}
+          onDrop={(target) => target?.dataset.drop === 'blood-label' && onAct('blood-label')}
+        >
+          <b>Specimen Label</b>
+          <small>Mrs Lai · Date &amp; Time</small>
         </Draggable>
       </div>
       <Frame src={plateSrc('tubes')} alt="Red and purple blood bottles on a tray.">
-        <div className="nurse-hit nurse-drop" data-testid="nurse-blood-purple" data-drop="blood-purple" data-on={done['blood-purple'] || undefined} style={{ left: '12%', top: '30%', width: '28%', height: '58%' }}>
-          Purple · G6PD
+        <div
+          className="nurse-hit nurse-drop"
+          data-testid="nurse-blood-purple"
+          data-drop="blood-purple"
+          data-on={purpleDone || undefined}
+          data-active={redDone && !purpleDone ? 'true' : undefined}
+          style={{ left: '12%', top: '30%', width: '28%', height: '58%' }}
+          onClick={() => redDone && !purpleDone && onAct('blood-purple')}
+        >
+          <span className="sim-tube-fill" aria-hidden="true" />
+          <span className="nurse-hit-tag">{purpleDone ? '✓ G6PD' : '2nd · G6PD'}</span>
         </div>
-        <div className="nurse-hit nurse-drop" data-testid="nurse-blood-red" data-drop="blood-red" data-on={done['blood-red'] || undefined} style={{ left: '40%', top: '28%', width: '28%', height: '60%' }}>
-          Red · TSH
+        <div
+          className="nurse-hit nurse-drop"
+          data-testid="nurse-blood-red"
+          data-drop="blood-red"
+          data-on={redDone || undefined}
+          data-active={drawn && !redDone ? 'true' : undefined}
+          style={{ left: '40%', top: '28%', width: '28%', height: '60%' }}
+          onClick={() => drawn && !redDone && onAct('blood-red')}
+        >
+          <span className="sim-tube-fill" aria-hidden="true" />
+          <span className="nurse-hit-tag">{redDone ? '✓ TSH' : '1st · TSH'}</span>
         </div>
       </Frame>
-      <div className="nurse-object nurse-drop nurse-bottles" data-testid="nurse-blood-bottles" data-drop="blood-label" data-on={done['blood-label'] || undefined}>
-        <b>Both bottles</b>
-        <small>Drop the label here</small>
+      <div
+        className="nurse-object nurse-drop nurse-bottles"
+        data-testid="nurse-blood-bottles"
+        data-drop="blood-label"
+        data-on={labelled || undefined}
+        onClick={() => purpleDone && !labelled && onAct('blood-label')}
+      >
+        <b>{labelled ? '✓ Labelled: Mrs Lai · 29F · G2P1 · Cord Blood · Date & Time' : 'Both bottles'}</b>
+        <small>{labelled ? 'Ready for mother admission ward via escort team' : 'Drop the specimen label here once both bottles are filled'}</small>
       </div>
     </div>
   )
@@ -403,22 +686,56 @@ export function BloodScene({ done, onAct }: { done: Done; onAct: Act }) {
 
 export function MotherScene({ done, onAct }: { done: Done; onAct: Act }) {
   const vitals = Boolean(done['mum-vitals'])
+  const allDone =
+    Boolean(done['mum-abdomen']) &&
+    vitals &&
+    Boolean(done['mum-tear']) &&
+    Boolean(done['mum-loss']) &&
+    Boolean(done['mum-list']) &&
+    Boolean(done['mum-call']) &&
+    Boolean(done['mum-escort'])
+
   return (
     <div className="nurse-sim">
-      <p className="nurse-kicker">On the bed</p>
+      <p className="nurse-kicker">On the bed · Postpartum Check</p>
       <Frame src={plateSrc('mother-care')} alt="Mrs Lai after the birth, for the final check.">
-        <Hot id="nurse-mum-abdomen" label="Palpate the abdomen" on={Boolean(done['mum-abdomen'])} rub={() => onAct('mum-abdomen')} style={{ left: '14%', top: '48%', width: '30%', height: '16%' }} />
-        <Hot id="nurse-mum-vitals" label="Vital signs" on={vitals} onPress={() => onAct('mum-vitals')} style={{ left: '44%', top: '46%', width: '24%', height: '16%' }} />
-        <Hot id="nurse-mum-tear" label="Laceration" on={Boolean(done['mum-tear'])} onPress={() => onAct('mum-tear')} style={{ left: '28%', top: '62%', width: '16%', height: '10%' }} />
-        <Hot id="nurse-mum-loss" label="Blood loss" on={Boolean(done['mum-loss'])} onPress={() => onAct('mum-loss')} style={{ left: '55%', top: '70%', width: '28%', height: '20%' }} />
+        <Hot id="nurse-mum-abdomen" label="Palpate the abdomen" tag="Rub fundus" active={!done['mum-abdomen']} on={Boolean(done['mum-abdomen'])} rub={() => onAct('mum-abdomen')} style={{ left: '14%', top: '48%', width: '30%', height: '16%' }} />
+        <Hot id="nurse-mum-vitals" label="Vital signs" tag="Vitals" active={!vitals} on={vitals} onPress={() => onAct('mum-vitals')} style={{ left: '44%', top: '46%', width: '24%', height: '16%' }} />
+        <Hot id="nurse-mum-tear" label="Laceration" tag="Tear" active={!done['mum-tear']} on={Boolean(done['mum-tear'])} onPress={() => onAct('mum-tear')} style={{ left: '28%', top: '62%', width: '16%', height: '10%' }} />
+        <Hot id="nurse-mum-loss" label="Blood loss" tag="EBL ~300" active={!done['mum-loss']} on={Boolean(done['mum-loss'])} onPress={() => onAct('mum-loss')} style={{ left: '55%', top: '66%', width: '28%', height: '20%' }} />
         {vitals && <p className="nurse-readout">BP 112/76 mmHg · Pulse 73/min</p>}
       </Frame>
-      <p className="nurse-kicker">Transfer</p>
+      <div className="sim-chart">
+        <div className="sim-chart-grid">
+          <div className="sim-chart-cell" data-on={done['mum-abdomen'] || undefined}>
+            <small>Fundus</small>
+            <b>{done['mum-abdomen'] ? 'Firm & central' : '—'}</b>
+          </div>
+          <div className="sim-chart-cell" data-on={vitals || undefined}>
+            <small>Vitals</small>
+            <b>{vitals ? '112/76 · P 73' : '—'}</b>
+          </div>
+          <div className="sim-chart-cell" data-on={done['mum-tear'] || undefined}>
+            <small>Laceration</small>
+            <b>{done['mum-tear'] ? 'Mild, no bleed' : '—'}</b>
+          </div>
+          <div className="sim-chart-cell" data-on={done['mum-loss'] || undefined}>
+            <small>Blood Loss</small>
+            <b>{done['mum-loss'] ? '~300 ml' : '—'}</b>
+          </div>
+        </div>
+      </div>
+      <p className="nurse-kicker">Transfer &amp; Handover</p>
       <Frame src={plateSrc('handover')} alt="The phone, the transfer list, and the escort.">
-        <Hot id="nurse-mum-call" label="Call O&G" on={Boolean(done['mum-call'])} onPress={() => onAct('mum-call')} style={{ left: '46%', top: '12%', width: '18%', height: '22%' }} />
-        <Hot id="nurse-mum-list" label="Check the transfer list" on={Boolean(done['mum-list'])} onPress={() => onAct('mum-list')} style={{ left: '34%', top: '76%', width: '26%', height: '16%' }} />
-        <Hot id="nurse-mum-escort" label="Go with the escort" on={Boolean(done['mum-escort'])} onPress={() => onAct('mum-escort')} style={{ left: '70%', top: '18%', width: '26%', height: '62%' }} />
+        <Hot id="nurse-mum-call" label="Call O&G" tag="Call O&G" active={!done['mum-call']} on={Boolean(done['mum-call'])} onPress={() => onAct('mum-call')} style={{ left: '46%', top: '12%', width: '18%', height: '22%' }} />
+        <Hot id="nurse-mum-list" label="Check the transfer list" tag="List" active={!done['mum-list']} on={Boolean(done['mum-list'])} onPress={() => onAct('mum-list')} style={{ left: '34%', top: '76%', width: '26%', height: '16%' }} />
+        <Hot id="nurse-mum-escort" label="Go with the escort" tag="Escort" active={!done['mum-escort']} on={Boolean(done['mum-escort'])} onPress={() => onAct('mum-escort')} style={{ left: '70%', top: '18%', width: '26%', height: '62%' }} />
       </Frame>
+      {allDone && (
+        <div className="sim-banner">
+          🚑 Boom — stabilised and ready to roll! Transfer list checked, O&amp;G called, escort ready.
+        </div>
+      )}
     </div>
   )
 }

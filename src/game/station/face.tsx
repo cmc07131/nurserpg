@@ -64,7 +64,7 @@ export function StationButtons({
   )
 }
 
-/** Numbered places and a shuffled pile. A step lands when it is dropped on its place. */
+/** Numbered places and a shuffled pile. Supports both pointer drag-and-drop and click-to-place. */
 export function DragSteps({
   station,
   run,
@@ -78,12 +78,26 @@ export function DragSteps({
 }) {
   const placed = run.slots[station.key] ?? station.items.map(() => null)
   const [bankOrder] = useState(() => shuffled(station.items.map((item) => item.id)))
+  const [selected, setSelected] = useState<string | null>(null)
   const [ghost, setGhost] = useState<{ id: string; x: number; y: number; dx: number; dy: number; w: number; over: number | 'bank' | null } | null>(null)
   const placedRef = useRef(placed)
   const arrangeRef = useRef(onArrange)
   placedRef.current = placed
   arrangeRef.current = onArrange
   const used = new Set(placed.filter((id): id is string => id !== null))
+
+  function placeInto(id: string, slotIndex: number | 'bank') {
+    const current = placedRef.current.slice()
+    const from = current.indexOf(id)
+    if (from >= 0) current[from] = null
+    if (typeof slotIndex === 'number') {
+      const occupant = current[slotIndex]
+      current[slotIndex] = id
+      if (occupant && from >= 0) current[from] = occupant
+    }
+    setSelected(null)
+    arrangeRef.current(current)
+  }
 
   function begin(event: ReactPointerEvent<HTMLDivElement>, id: string) {
     if (event.button !== 0) return
@@ -103,7 +117,10 @@ export function DragSteps({
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       setGhost(null)
-      if (Math.hypot(ev.clientX - originX, ev.clientY - originY) <= 4) return
+      if (Math.hypot(ev.clientX - originX, ev.clientY - originY) <= 4) {
+        setSelected((cur) => (cur === id ? null : id))
+        return
+      }
       const target = under(ev.clientX, ev.clientY)
       const current = placedRef.current.slice()
       const from = current.indexOf(id)
@@ -114,6 +131,7 @@ export function DragSteps({
         current[index] = id
         if (occupant && from >= 0) current[from] = occupant
       } else if (target !== 'bank' && from >= 0) current[from] = id
+      setSelected(null)
       arrangeRef.current(current)
     }
     window.addEventListener('pointermove', move)
@@ -124,7 +142,15 @@ export function DragSteps({
     const item = station.items.find((row) => row.id === id)
     if (!item) return null
     return (
-      <div className="nurse-ask-q nurse-drag-card" data-testid={testId(id)} data-dragging={ghost?.id === id || undefined} role="button" aria-roledescription="draggable step" onPointerDown={(event) => begin(event, id)}>
+      <div
+        className="nurse-ask-q nurse-drag-card"
+        data-testid={testId(id)}
+        data-dragging={ghost?.id === id || undefined}
+        data-selected={selected === id || undefined}
+        role="button"
+        aria-roledescription="draggable step"
+        onPointerDown={(event) => begin(event, id)}
+      >
         {item.label}
       </div>
     )
@@ -136,15 +162,33 @@ export function DragSteps({
       <ol className="nurse-drag-slots">
         {station.items.map((item, index) => {
           const id = placed[index]
+          const isOk = id === item.id
           return (
-            <li key={item.id} className="nurse-drag-slot" data-testid={`${testId(station.key)}-slot-${index + 1}`} data-slot={index + 1} data-placed={id ?? ''} data-over={ghost?.over === index + 1 || undefined}>
-              <b>Step {index + 1}</b>
-              {id ? chip(id) : <span className="nurse-drag-empty">Drop a step here</span>}
+            <li
+              key={item.id}
+              className="nurse-drag-slot"
+              data-testid={`${testId(station.key)}-slot-${index + 1}`}
+              data-slot={index + 1}
+              data-placed={id ?? ''}
+              data-ok={isOk || undefined}
+              data-over={ghost?.over === index + 1 || undefined}
+              onClick={() => {
+                if (selected) placeInto(selected, index)
+              }}
+            >
+              <b>{isOk ? `✓ ${index + 1}` : `Step ${index + 1}`}</b>
+              {id ? chip(id) : <span className="nurse-drag-empty">{selected ? 'Tap here to place selected step' : 'Drop or tap a step here'}</span>}
             </li>
           )
         })}
       </ol>
-      <ul className="nurse-drag-bank" data-bank="">
+      <ul
+        className="nurse-drag-bank"
+        data-bank=""
+        onClick={() => {
+          if (selected && used.has(selected)) placeInto(selected, 'bank')
+        }}
+      >
         {bankOrder.filter((id) => !used.has(id)).map((id) => (
           <li key={id}>{chip(id)}</li>
         ))}
