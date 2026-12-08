@@ -3885,19 +3885,30 @@ html[data-text-style='studio'] .nurse-perform {
 
 .nurse-scale {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  margin: 8px 0 0;
-  padding: 12px 14px;
-  border: 2px solid #44403c;
-  border-radius: 12px;
+  gap: 10px;
+  margin: 6px 0 0;
+  padding: 6px 11px;
+  border: 1.5px solid #57534e;
+  border-radius: 10px;
   background: #f5f5f4;
 }
 
+.nurse-scale[data-on] {
+  border-color: #1d6b45;
+  background: #eef8f2;
+}
+
 .nurse-scale b {
-  font-size: 1.6rem;
+  font-size: 0.95rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.nurse-scale span {
+  font-size: 0.72rem;
+  text-align: right;
 }
 
 .nurse-birth-clock {
@@ -5138,12 +5149,24 @@ html:not([data-text-style='studio']) .nurse-bench .mw-tool b {
   cursor: default;
 }
 
+.sim-inset-vessels {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-width: 1.5px;
+}
+
 .sim-vessels-thumb {
-  width: 80px;
-  height: 60px;
-  border-radius: 8px;
+  width: 100%;
+  max-width: 248px;
+  aspect-ratio: 4 / 3;
+  height: auto;
+  border-radius: 10px;
   overflow: hidden;
-  border: 1px solid #8ea1ae;
+  border: 1.5px solid #8ea1ae;
   flex: none;
 }
 
@@ -5155,6 +5178,21 @@ html:not([data-text-style='studio']) .nurse-bench .mw-tool b {
     min-height: 120px;
     background-size: 320% auto;
   }
+}
+
+html:not([data-text-style='studio']) .nurse-bench .nurse-scale b {
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+html:not([data-text-style='studio']) .nurse-bench .nurse-scale span {
+  font-size: 7.5px;
+  line-height: 1.5;
+}
+
+html:not([data-text-style='studio']) .nurse-bench .sim-inset-vessels {
+  font-size: 8.5px;
+  line-height: 1.75;
 }
 
 html:not([data-text-style='studio']) .nurse-bench .sim-nurse-caption,

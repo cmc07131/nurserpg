@@ -876,7 +876,7 @@ export function PlacentaScene({ done, onAct }: { done: Done; onAct: Act }) {
         <span>{weighed ? '✓ Normal term placenta' : 'Digital Scale · Drop placenta here'}</span>
       </div>
       {vesselsDone && (
-        <div className="sim-inset">
+        <div className="sim-inset sim-inset-vessels">
           <div className="sim-vessels-thumb">
             <VesselsAtlas prefix="ves" />
           </div>
