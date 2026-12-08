@@ -29,7 +29,7 @@ function lineFor(station: Station, itemId: string, run: StationRun) {
   const all = station.items.every((row) => run.done[row.id])
   if (station.key === 'field' && all) return `${item.finding} Good. Now we are well prepared.`
   if (station.key === 'push' && all) return 'Good coaching! We prevent mother from exhaustion and prevent baby from hypoxia.'
-  if (station.key === 'mother' && all) return 'Stabilised and ready to go. Check the transfer list, call O&G, and go with the escort.'
+  if (station.key === 'mother' && all) return 'All maternal checks and transfer steps complete. Tap Finish.'
   if (station.kind === 'choice') return item.feedback ?? item.finding
   return item.finding
 }
@@ -182,11 +182,12 @@ export function NurseProcedure({ job, coach, onDone }: { job: PerformJob; coach:
     onDone({
       marks,
       faults,
-      summary: rows.every((row) => row.ok) ? 'Stabilised and ready to go.' : "The nurse's job is not finished.",
+      summary: rows.every((row) => row.ok) ? 'Boom—stabilized and ready to roll! 🚑✨' : "The nurse's job is not finished.",
       scene: [job.scene || 'handed-over'],
     })
   }
   const station = NURSE_STATIONS[stepper.index]
+  const nurseRows = checkNurse(r)
   return (
     <div className="io-bench nurse-bench flex min-h-0 flex-1 flex-col select-none" data-testid="nurse-bench">
       <div ref={body} className="min-h-0 flex-1 overflow-auto px-3 pb-3" style={{ scrollbarGutter: 'stable' }}>
@@ -205,7 +206,16 @@ export function NurseProcedure({ job, coach, onDone }: { job: PerformJob; coach:
               <span>MRS LAI</span>
             </>
           }
-          check={<CheckCard rows={checkNurse(r)} onContinue={finish} testId="nurse-check" />}
+          check={
+            <>
+              {nurseRows.every((row) => row.ok) && (
+                <div className="sim-banner" data-testid="nurse-finish-banner">
+                  Boom—stabilized and ready to roll! 🚑✨
+                </div>
+              )}
+              <CheckCard rows={nurseRows} onContinue={finish} testId="nurse-check" />
+            </>
+          }
         >
           {station && <NurseStep key={station.key} station={station} run={r} api={api} />}
         </StepFrame>

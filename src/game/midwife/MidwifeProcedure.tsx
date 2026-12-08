@@ -16,6 +16,7 @@ function lineFor(station: Station, itemId: string, run: StationRun) {
   const item = station.items.find((row) => row.id === itemId)
   if (!item) return ''
   if (run.bad[station.key] && !run.done[itemId]) return 'Out of order. Follow the clinical sequence.'
+  if (itemId === 'cct-twist') return 'Placenta is out! Tap Finish to complete handover.'
   return item.finding
 }
 
@@ -102,11 +103,12 @@ export function MidwifeProcedure({ job, coach, onDone }: { job: PerformJob; coac
     onDone({
       marks,
       faults,
-      summary: rows.every((row) => row.ok) ? 'Postnatal care is handed to you, Nurse Wong.' : 'The birth is not finished.',
+      summary: rows.every((row) => row.ok) ? 'Postnatal care is handed over to you, Nurse Wong. thank you!🫡' : 'The birth is not finished.',
       scene: [job.scene || 'handed-over'],
     })
   }
   const station = MIDWIFE_STATIONS[stepper.index]
+  const midwifeRows = checkMidwife(r)
   return (
     <div className="io-bench nurse-bench flex min-h-0 flex-1 flex-col select-none" data-testid="midwife-bench">
       <div ref={body} className="min-h-0 flex-1 overflow-auto px-3 pb-3" style={{ scrollbarGutter: 'stable' }}>
@@ -125,7 +127,16 @@ export function MidwifeProcedure({ job, coach, onDone }: { job: PerformJob; coac
               <span>{r.clampCm === null ? 'MRS LAI' : `CLAMP ${r.clampCm.toFixed(1)} CM`}</span>
             </>
           }
-          check={<CheckCard rows={checkMidwife(r)} onContinue={finish} testId="midwife-check" />}
+          check={
+            <>
+              {midwifeRows.every((row) => row.ok) && (
+                <div className="sim-banner" data-testid="midwife-finish-banner">
+                  Postnatal care is handed over to you, Nurse Wong. thank you!🫡
+                </div>
+              )}
+              <CheckCard rows={midwifeRows} onContinue={finish} testId="midwife-check" />
+            </>
+          }
         >
           {station && <MidwifeStep key={station.key} station={station} run={r} api={api} />}
         </StepFrame>

@@ -1220,14 +1220,6 @@ export function BloodScene({ done, onAct, onMiss }: { done: Done; onAct: Act; on
 
 export function MotherScene({ done, onAct }: { done: Done; onAct: Act }) {
   const vitals = Boolean(done['mum-vitals'])
-  const allDone =
-    Boolean(done['mum-abdomen']) &&
-    vitals &&
-    Boolean(done['mum-tear']) &&
-    Boolean(done['mum-loss']) &&
-    Boolean(done['mum-list']) &&
-    Boolean(done['mum-call']) &&
-    Boolean(done['mum-escort'])
 
   return (
     <div className="nurse-sim">
@@ -1265,11 +1257,6 @@ export function MotherScene({ done, onAct }: { done: Done; onAct: Act }) {
         <Hot id="nurse-mum-list" label="Check the transfer list" tag="List" active={!done['mum-list']} on={Boolean(done['mum-list'])} onPress={() => onAct('mum-list')} style={{ left: '34%', top: '76%', width: '26%', height: '16%' }} />
         <Hot id="nurse-mum-escort" label="Go with the escort" tag="Escort" active={!done['mum-escort']} on={Boolean(done['mum-escort'])} onPress={() => onAct('mum-escort')} style={{ left: '70%', top: '18%', width: '26%', height: '62%' }} />
       </Frame>
-      {allDone && (
-        <div className="sim-banner">
-          🚑 Boom — stabilised and ready to roll! Transfer list checked, O&amp;G called, escort ready.
-        </div>
-      )}
     </div>
   )
 }

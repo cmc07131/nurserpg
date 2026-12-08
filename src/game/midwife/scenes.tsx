@@ -1340,12 +1340,6 @@ export function CctScene({ done, onAct, onWarn }: { done: Done; onAct: Act; onWa
           </p>
         </div>
       )}
-
-      {twisted && (
-        <div className="sim-banner">
-          Placenta is out! Check it out! — “Postnatal care is handed over to you, Nurse Wong. Thank you!”
-        </div>
-      )}
     </div>
   )
 }
