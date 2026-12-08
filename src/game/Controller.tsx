@@ -29,12 +29,14 @@ function PadButton({ btn, className, label, testId }: { btn: Btn; className: str
       className={className}
       data-testid={testId}
       aria-label={label}
+      style={{ touchAction: 'none' }}
       onPointerDown={(event) => {
         event.preventDefault()
         press(btn)
       }}
       onKeyDown={(event) => event.preventDefault()}
     >
+      {className === 'pill' && <i className="pill-bar" aria-hidden="true" />}
       <span>{label}</span>
     </button>
   )

@@ -268,6 +268,25 @@ export function PlayView({ pack: source }: { pack: Pack }) {
   const overlayAction = overlay?.kind === 'action' ? pack.actions.find((a) => a.id === overlay.actionId) : undefined
   const exam3d = examIn3d(overlayAction) ? overlayAction : undefined
 
+  useButtons(5, hydrated && !ended && !performing && !exam3d && !approaching, (btn) => {
+    if (btn === 'start') {
+      if (menu !== false) {
+        sfx.back()
+        setMenu(false)
+      } else {
+        sfx.select()
+        setMenu('root')
+      }
+      return
+    }
+    if (btn === 'select') {
+      sfx.cursor()
+      useSettings.getState().toggleLabels()
+      return
+    }
+    return false
+  })
+
   useButtons(0, hydrated && !ended && !paused, (btn) => {
     if (btn === 'a') {
       if (textBox.current?.advance() !== 'none') return
@@ -276,16 +295,6 @@ export function PlayView({ pack: source }: { pack: Pack }) {
     }
     if (btn === 'b') {
       textBox.current?.advance()
-      return
-    }
-    if (btn === 'start') {
-      sfx.select()
-      setMenu('root')
-      return
-    }
-    if (btn === 'select') {
-      sfx.cursor()
-      useSettings.getState().toggleLabels()
     }
   })
 
