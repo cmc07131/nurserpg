@@ -5207,3 +5207,228 @@ html:not([data-text-style='studio']) .nurse-bench .sim-field-tool b {
   font-size: 7.5px;
   line-height: 1.65;
 }
+
+/* ------------------------------------------------------------ Station 11: Cord Blood Drag & Drop Game */
+.sim-blood-game {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sim-vein-zone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 2px dashed #94a3b8;
+  border-radius: 12px;
+  background: #f5f2ea;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+
+.sim-vein-zone[data-active] {
+  border-color: #b45309;
+  background: #fff8ee;
+  box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.22);
+}
+
+.sim-vein-zone[data-over] {
+  border-style: solid;
+  border-color: #b45309;
+  background: #ffefd6;
+  box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.38);
+  transform: scale(1.01);
+}
+
+.sim-vein-zone[data-on] {
+  border-style: solid;
+  border-color: #1d6b45;
+  background: #e8f6ee;
+}
+
+.sim-vein-svg {
+  display: block;
+  width: 100%;
+  max-width: 290px;
+  max-height: 64px;
+  height: auto;
+}
+
+.sim-vein-tag {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #334155;
+  color: #fffcf8;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.sim-vein-zone[data-active] .sim-vein-tag {
+  background: #92400e;
+}
+
+.sim-vein-zone[data-on] .sim-vein-tag {
+  background: #145c3a;
+}
+
+.sim-blood-game .nurse-hit[data-over] {
+  border-color: #f59e0b;
+  background: rgba(251, 191, 36, 0.28);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.45);
+}
+
+.sim-tube-sticker {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 34%;
+  padding: 3px 4px;
+  border: 1px solid #475569;
+  border-radius: 4px;
+  background: rgba(255, 253, 248, 0.96);
+  color: #0f172a;
+  font-size: 0.58rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.25;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.22);
+  pointer-events: none;
+  animation: sim-fade-in 0.2s ease-out;
+}
+
+.sim-blood-rack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border: 2px dashed #94a3b8;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #1c1917;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.sim-blood-rack[data-active] {
+  border-color: #b45309;
+  background: #fff7e8;
+  box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.24);
+}
+
+.sim-blood-rack[data-over] {
+  border-style: solid;
+  border-color: #b45309;
+  background: #ffefd6;
+  box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.4);
+}
+
+.sim-blood-rack[data-on] {
+  border-style: solid;
+  border-color: #1d6b45;
+  background: #e8f6ee;
+  color: #145c3a;
+}
+
+.sim-blood-rack b {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.sim-blood-rack small {
+  font-size: 0.7rem;
+  color: #57534e;
+}
+
+.sim-blood-rack[data-on] small {
+  color: #166534;
+}
+
+.sim-blood-dock {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sim-blood-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 7px 6px;
+  border: 2px solid #94a3b8;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1c1917;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(28, 25, 23, 0.08);
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease, opacity 0.14s ease, transform 0.12s ease;
+}
+
+.sim-blood-tool[data-active] {
+  border-color: #b45309;
+  background: #fff8ee;
+  box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.28);
+}
+
+.sim-blood-tool[data-done] {
+  border-color: #1d6b45;
+  background: #e8f6ee;
+  color: #145c3a;
+}
+
+.sim-blood-tool[data-dragging] {
+  opacity: 0.45;
+  cursor: grabbing;
+  transform: scale(0.97);
+}
+
+.sim-blood-tool b {
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.sim-blood-tool small {
+  font-size: 0.7rem;
+  color: #57534e;
+}
+
+.sim-blood-tool[data-done] small {
+  color: #166534;
+}
+
+.sim-blood-ghost {
+  position: fixed;
+  z-index: 999;
+  transform: translate(-50%, -65%) rotate(-12deg);
+  pointer-events: none;
+  filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.34));
+}
+
+html:not([data-text-style='studio']) .nurse-bench .sim-vein-tag,
+html:not([data-text-style='studio']) .nurse-bench .sim-blood-rack small,
+html:not([data-text-style='studio']) .nurse-bench .sim-blood-tool small {
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  line-height: 1.55;
+}
+
+html:not([data-text-style='studio']) .nurse-bench .sim-blood-rack b,
+html:not([data-text-style='studio']) .nurse-bench .sim-blood-tool b {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  line-height: 1.65;
+}
+
+html:not([data-text-style='studio']) .nurse-bench .sim-tube-sticker {
+  font-family: var(--font-pixel);
+  font-size: 6px;
+  line-height: 1.4;
+}
+

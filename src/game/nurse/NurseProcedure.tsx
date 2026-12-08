@@ -147,7 +147,7 @@ function NurseStep({ station, run, api }: { station: Station; run: NurseRun; api
       {station.key === 'drug' && <DrugScene done={run.done} onAct={press} />}
       {station.key === 'separation' && <SeparationScene done={run.done} onAct={press} />}
       {station.key === 'placenta' && <PlacentaScene done={run.done} onAct={press} />}
-      {station.key === 'blood' && <BloodScene done={run.done} onAct={press} />}
+      {station.key === 'blood' && <BloodScene done={run.done} onAct={press} onMiss={miss} />}
       {station.key === 'mother' && <MotherScene done={run.done} onAct={press} />}
       {station.drag && station.key !== 'field' ? (
         <DragSteps station={station} run={run} testId={(id) => `nurse-${id}`} onArrange={drop} />

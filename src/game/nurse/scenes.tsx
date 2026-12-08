@@ -889,77 +889,329 @@ export function PlacentaScene({ done, onAct }: { done: Done; onAct: Act }) {
   )
 }
 
-/* ================================================================ Station 11: Cord Blood Collection */
+/* ================================================================ Station 11: Cord Blood Collection (Drag & Drop Game) */
 
-export function BloodScene({ done, onAct }: { done: Done; onAct: Act }) {
+function SyringeSvg({ fillPct, large = false }: { fillPct: number; large?: boolean }) {
+  const bloodW = Math.round((fillPct / 100) * 44)
+  const plungerX = 24 - Math.round((fillPct / 100) * 14)
+  return (
+    <svg viewBox="0 0 112 32" width={large ? 104 : 88} height={large ? 30 : 25} aria-hidden="true">
+      {/* Plunger thumb pad & rod */}
+      <rect x={plungerX - 10} y="8" width="3.5" height="16" rx="1.5" fill="#cbd5e1" stroke="#475569" strokeWidth="1.2" />
+      <rect x={plungerX - 6.5} y="13.5" width={42 - plungerX} height="5" fill="#e2e8f0" stroke="#64748b" strokeWidth="1" />
+      {/* Clear 10 ml graduated barrel */}
+      <rect x="28" y="7" width="48" height="18" rx="3" fill="#f8fafc" stroke="#475569" strokeWidth="1.5" />
+      {/* Live crimson cord blood fill */}
+      {bloodW > 0 && <rect x={74 - bloodW} y="9" width={bloodW} height="14" rx="1.5" fill="#a61626" />}
+      {bloodW > 6 && <line x1={74 - bloodW + 3} y1="12" x2="72" y2="12" stroke="#f497a0" strokeWidth="1.4" strokeLinecap="round" opacity="0.6" />}
+      {/* Rubber piston head */}
+      <rect x={72 - bloodW - 3} y="8.5" width="4.5" height="15" rx="1" fill="#334155" />
+      {/* Barrel graduation ticks */}
+      {[36, 44, 52, 60, 68].map((x) => (
+        <line key={x} x1={x} y1="7" x2={x} y2="11.5" stroke="#475569" strokeWidth="1" />
+      ))}
+      {/* Flange + Luer hub + needle */}
+      <rect x="26" y="4" width="3.5" height="24" rx="1.5" fill="#e2e8f0" stroke="#475569" strokeWidth="1.2" />
+      <path d="M76 11 L83 12.5 L83 19.5 L76 21 Z" fill="#cbd5e1" stroke="#475569" strokeWidth="1.2" />
+      <rect x="83" y="13" width="6" height="6" rx="1" fill="#dc2626" stroke="#7f1d1d" strokeWidth="1" />
+      <line x1="89" y1="16" x2="108" y2="16" stroke="#64748b" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function SpecimenLabelSvg({ large = false }: { large?: boolean }) {
+  return (
+    <svg viewBox="0 0 92 40" width={large ? 88 : 74} height={large ? 38 : 32} aria-hidden="true">
+      <rect x="2" y="2" width="88" height="36" rx="5" fill="#fffdf8" stroke="#64748b" strokeWidth="1.6" />
+      <rect x="2" y="2" width="88" height="10" rx="4" fill="#0f766e" />
+      <text x="46" y="9" textAnchor="middle" fontSize="5.6" fontWeight="700" fill="#ffffff">
+        MRS LAI · CORD BLOOD
+      </text>
+      {/* Hospital barcode lines */}
+      {[10, 14, 17, 22, 25, 29, 34, 38, 42, 46, 51, 54, 59, 63, 68, 72, 76, 80].map((x, i) => (
+        <rect key={x} x={x} y="15" width={i % 3 === 0 ? 2.2 : 1.2} height="13" fill="#1e293b" />
+      ))}
+      <text x="46" y="34.5" textAnchor="middle" fontSize="4.8" fontWeight="700" fill="#475569">
+        29F · G2P1 · DATE &amp; TIME
+      </text>
+    </svg>
+  )
+}
+
+function PlacentaVeinTraySvg({ drawn }: { drawn: boolean }) {
+  return (
+    <svg viewBox="0 0 320 92" className="sim-vein-svg" aria-hidden="true">
+      {/* Stainless receiving basin edge */}
+      <rect x="4" y="6" width="312" height="80" rx="22" fill="#d8e0e6" stroke="#8b98a4" strokeWidth="2.5" />
+      <rect x="14" y="14" width="292" height="64" rx="16" fill="#c7d1d9" stroke="#a0acb6" strokeWidth="1.2" />
+      {/* Delivered placenta disc margin on the left */}
+      <ellipse cx="76" cy="48" rx="56" ry="30" fill="#7f242d" stroke="#4f1218" strokeWidth="2" />
+      <circle cx="56" cy="42" r="14" fill="#9c353e" opacity="0.65" />
+      <circle cx="84" cy="54" r="15" fill="#942d36" opacity="0.65" />
+      <circle cx="102" cy="40" r="12" fill="#a23b44" opacity="0.58" />
+      {/* Translucent pearly umbilical cord running across the basin */}
+      <path d="M104 46 C152 34 202 58 286 42" stroke="#dbe5ec" strokeWidth="19" strokeLinecap="round" fill="none" />
+      <path d="M104 46 C152 34 202 58 286 42" stroke="#f4f8fa" strokeWidth="7" strokeLinecap="round" fill="none" opacity="0.65" />
+      {/* Prominent bluish-crimson umbilical vein target */}
+      <path d="M106 48 C154 36 202 60 284 44" stroke="#7d2236" strokeWidth="6.5" strokeLinecap="round" fill="none" opacity="0.82" />
+      <path d="M106 43 C152 33 200 54 282 39" stroke="#4d7092" strokeWidth="2.8" strokeLinecap="round" fill="none" opacity="0.62" />
+      {/* Target puncture spot or drawn gauze dressing */}
+      {!drawn ? (
+        <g>
+          <circle cx="198" cy="49" r="13" fill="rgba(180,83,9,0.22)" stroke="#b45309" strokeWidth="2" strokeDasharray="4 3" />
+          <circle cx="198" cy="49" r="3.5" fill="#b45309" />
+        </g>
+      ) : (
+        <g>
+          <rect x="184" y="38" width="28" height="20" rx="5" fill="#f8fafc" stroke="#1d6b45" strokeWidth="1.6" />
+          <circle cx="198" cy="48" r="3" fill="#9a1020" opacity="0.7" />
+        </g>
+      )}
+    </svg>
+  )
+}
+
+export function BloodScene({ done, onAct, onMiss }: { done: Done; onAct: Act; onMiss: (text: string) => void }) {
   const hasSyringe = Boolean(done['blood-syringe'])
   const drawn = Boolean(done['blood-draw'])
   const redDone = Boolean(done['blood-red'])
   const purpleDone = Boolean(done['blood-purple'])
   const labelled = Boolean(done['blood-label'])
 
-  function dropSyringe(target: HTMLElement | null) {
-    const drop = target?.dataset.drop
-    if (drop === 'blood-draw' || drop === 'blood-red' || drop === 'blood-purple') {
-      if (drop === 'blood-draw') sfx.inject()
-      onAct(drop)
-    } else {
-      onAct('blood-syringe')
-    }
-  }
+  const [drag, setDrag] = useState<{ kind: 'syringe' | 'label'; x: number; y: number } | null>(null)
+  const [hoverDrop, setHoverDrop] = useState<string | null>(null)
 
   const fillPct = purpleDone ? 10 : redDone ? 55 : drawn ? 100 : 0
+  const nextStage = !hasSyringe ? 'syringe' : !drawn ? 'vein' : !redDone ? 'red' : !purpleDone ? 'purple' : !labelled ? 'label' : 'done'
+
+  function startToolDrag(kind: 'syringe' | 'label', e: ReactPointerEvent<HTMLButtonElement>) {
+    if (e.button !== 0) return
+    e.preventDefault()
+    const pid = e.pointerId
+    const ox = e.clientX
+    const oy = e.clientY
+    let moved = false
+    setDrag({ kind, x: e.clientX, y: e.clientY })
+
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== pid) return
+      if (Math.hypot(ev.clientX - ox, ev.clientY - oy) > 4) moved = true
+      setDrag({ kind, x: ev.clientX, y: ev.clientY })
+      const drop = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('[data-drop]')?.dataset.drop ?? null
+      setHoverDrop(drop)
+    }
+
+    const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== pid) return
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+      setDrag(null)
+      setHoverDrop(null)
+
+      const drop = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('[data-drop]')?.dataset.drop ?? null
+
+      if (kind === 'syringe') {
+        if (!moved) {
+          if (!hasSyringe) onAct('blood-syringe')
+          else if (!drawn) onMiss('Drag the 10 ml syringe onto the placenta vein to draw cord blood.')
+          else if (!redDone) onMiss('Drag the filled syringe onto the Red bottle (TSH) first.')
+          else if (!purpleDone) onMiss('Now drag the syringe onto the Purple bottle (G6PD).')
+          return
+        }
+        if (drop === 'blood-draw') {
+          if (!hasSyringe) onAct('blood-syringe')
+          if (!drawn) {
+            sfx.inject()
+            onAct('blood-draw')
+          }
+          return
+        }
+        if (drop === 'blood-red') {
+          if (!drawn) {
+            onMiss('Draw cord blood from the placenta vein first!')
+            return
+          }
+          if (!redDone) onAct('blood-red')
+          return
+        }
+        if (drop === 'blood-purple') {
+          if (!drawn) {
+            onMiss('Draw cord blood from the placenta vein first!')
+            return
+          }
+          // Let station order logic record error if purple is attempted before red
+          if (!purpleDone) onAct('blood-purple')
+          return
+        }
+        if (drop === 'blood-label') {
+          onMiss('Drop the syringe on the placenta vein or blood tubes, not the label rack.')
+          return
+        }
+        // Short lift gesture picks up the syringe (also supports lift() journey check)
+        if (!hasSyringe) onAct('blood-syringe')
+        else onMiss(!drawn ? 'Drop the syringe onto the placenta vein.' : !redDone ? 'Drop the syringe onto the Red bottle (TSH) first.' : 'Drop the syringe onto the Purple bottle (G6PD).')
+        return
+      }
+
+      // Dragging the Specimen Label
+      if (!moved) {
+        onMiss(purpleDone ? 'Drag the Specimen Label onto the blood bottles to label both.' : 'Fill Red (TSH) then Purple (G6PD) before labelling.')
+        return
+      }
+      if (drop === 'blood-label' || (purpleDone && (drop === 'blood-red' || drop === 'blood-purple'))) {
+        if (!purpleDone) {
+          onMiss('Fill both Red (TSH) and Purple (G6PD) bottles before labelling!')
+          return
+        }
+        if (!labelled) onAct('blood-label')
+        return
+      }
+      onMiss('Drop the Specimen Label onto the filled blood bottles.')
+    }
+
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+  }
 
   return (
-    <div className="nurse-sim">
+    <div className="nurse-sim sim-blood-game" data-testid="nurse-blood-board">
       <div className="sim-strip">
-        <span className="sim-pill" data-on={hasSyringe || undefined} data-next={!hasSyringe || undefined}>
-          1. 10 ml Syringe
+        <span className="sim-pill" data-on={hasSyringe || undefined} data-next={nextStage === 'syringe' || undefined}>
+          1. Syringe
         </span>
-        <span className="sim-pill" data-on={drawn || undefined} data-next={(hasSyringe && !drawn) || undefined}>
+        <span className="sim-pill" data-on={drawn || undefined} data-next={nextStage === 'vein' || undefined}>
           2. Draw Vein
         </span>
-        <span className="sim-pill" data-on={redDone || undefined} data-next={(drawn && !redDone) || undefined}>
+        <span className="sim-pill" data-on={redDone || undefined} data-next={nextStage === 'red' || undefined}>
           3. Red (TSH) 1st
         </span>
-        <span className="sim-pill" data-on={purpleDone || undefined} data-next={(redDone && !purpleDone) || undefined}>
+        <span className="sim-pill" data-on={purpleDone || undefined} data-next={nextStage === 'purple' || undefined}>
           4. Purple (G6PD) 2nd
         </span>
-        <span className="sim-pill" data-on={labelled || undefined} data-next={(purpleDone && !labelled) || undefined}>
+        <span className="sim-pill" data-on={labelled || undefined} data-next={nextStage === 'label' || undefined}>
           5. Label Both
         </span>
       </div>
-      <div className="nurse-objects">
-        <Draggable testId="nurse-blood-syringe" className="nurse-object" label="10 ml syringe" on={hasSyringe} onClick={() => !hasSyringe && onAct('blood-syringe')} onDrop={dropSyringe}>
-          <b>10 ml syringe</b>
-          <small>{drawn ? 'Blood drawn · Drag to Red then Purple' : hasSyringe ? 'In hand · Drag to placenta vein' : 'Tap or drag to pick up'}</small>
-          <span className="sim-bar" data-tone="blood" aria-hidden="true">
-            <i style={{ width: `${fillPct}%` }} />
-          </span>
-        </Draggable>
-        <div className="nurse-object nurse-drop" data-testid="nurse-blood-vein" data-drop="blood-draw" data-on={drawn || undefined} onClick={() => hasSyringe && !drawn && (sfx.inject(), onAct('blood-draw'))}>
-          <b>Placenta vein</b>
-          <small>{drawn ? '✓ 10 ml cord blood drawn' : 'Drop syringe here to draw'}</small>
-        </div>
-        <Draggable testId="nurse-blood-label" className="nurse-object" label="Label" on={labelled} onDrop={(target) => target?.dataset.drop === 'blood-label' && onAct('blood-label')}>
-          <b>Specimen Label</b>
-          <small>Mrs Lai · Date &amp; Time</small>
-        </Draggable>
+
+      {/* Interactive Placenta Cord Vein Drop Zone */}
+      <div
+        className="sim-vein-zone"
+        data-testid="nurse-blood-vein"
+        data-drop="blood-draw"
+        data-on={drawn || undefined}
+        data-active={(!drawn && (nextStage === 'vein' || drag?.kind === 'syringe')) || undefined}
+        data-over={(hoverDrop === 'blood-draw' && drag?.kind === 'syringe') || undefined}
+        onClick={() => !drawn && onMiss('Drag the 10 ml syringe from the tray below onto the placenta vein!')}
+      >
+        <PlacentaVeinTraySvg drawn={drawn} />
+        <span className="sim-vein-tag">
+          {drawn ? '✓ 10 ml cord blood drawn from placenta vein' : 'Drop 10 ml syringe onto umbilical vein'}
+        </span>
       </div>
+
+      {/* Specimen Tray Drop Zones (Red TSH 1st -> Purple G6PD 2nd) */}
       <Frame src={plateSrc('tubes')} alt="Red and purple blood bottles on a tray.">
-        <div className="nurse-hit nurse-drop" data-testid="nurse-blood-purple" data-drop="blood-purple" data-on={purpleDone || undefined} data-active={redDone && !purpleDone ? 'true' : undefined} style={{ left: '12%', top: '30%', width: '28%', height: '58%' }} onClick={() => redDone && !purpleDone && onAct('blood-purple')}>
+        <div
+          className="nurse-hit nurse-drop"
+          data-testid="nurse-blood-purple"
+          data-drop="blood-purple"
+          data-on={purpleDone || undefined}
+          data-active={(redDone && !purpleDone) || undefined}
+          data-over={(hoverDrop === 'blood-purple' && (drag?.kind === 'syringe' || (drag?.kind === 'label' && purpleDone))) || undefined}
+          style={{ left: '12%', top: '30%', width: '28%', height: '58%' }}
+          onClick={() => !purpleDone && onMiss(redDone ? 'Drag the syringe onto the Purple bottle (G6PD)!' : 'Fill the Red bottle (TSH) first by dragging the syringe onto it!')}
+        >
           <span className="sim-tube-fill" aria-hidden="true" />
+          {labelled && <span className="sim-tube-sticker" aria-hidden="true">MRS LAI · G6PD</span>}
           <span className="nurse-hit-tag">{purpleDone ? '✓ G6PD' : '2nd · G6PD'}</span>
         </div>
-        <div className="nurse-hit nurse-drop" data-testid="nurse-blood-red" data-drop="blood-red" data-on={redDone || undefined} data-active={drawn && !redDone ? 'true' : undefined} style={{ left: '40%', top: '28%', width: '28%', height: '60%' }} onClick={() => drawn && !redDone && onAct('blood-red')}>
+        <div
+          className="nurse-hit nurse-drop"
+          data-testid="nurse-blood-red"
+          data-drop="blood-red"
+          data-on={redDone || undefined}
+          data-active={(drawn && !redDone) || undefined}
+          data-over={(hoverDrop === 'blood-red' && (drag?.kind === 'syringe' || (drag?.kind === 'label' && purpleDone))) || undefined}
+          style={{ left: '40%', top: '28%', width: '28%', height: '60%' }}
+          onClick={() => !redDone && onMiss(drawn ? 'Drag the filled syringe onto the Red bottle (TSH)!' : 'Draw cord blood from the placenta vein first!')}
+        >
           <span className="sim-tube-fill" aria-hidden="true" />
+          {labelled && <span className="sim-tube-sticker" aria-hidden="true">MRS LAI · TSH</span>}
           <span className="nurse-hit-tag">{redDone ? '✓ TSH' : '1st · TSH'}</span>
         </div>
       </Frame>
-      <div className="nurse-object nurse-drop nurse-bottles" data-testid="nurse-blood-bottles" data-drop="blood-label" data-on={labelled || undefined} onClick={() => purpleDone && !labelled && onAct('blood-label')}>
-        <b>{labelled ? '✓ Labelled: Mrs Lai · 29F · G2P1 · Cord Blood · Date & Time' : 'Both bottles'}</b>
-        <small>{labelled ? 'Ready for mother admission ward via escort team' : 'Drop the specimen label here once both bottles are filled'}</small>
+
+      {/* Label Drop Rack */}
+      <div
+        className="sim-blood-rack"
+        data-testid="nurse-blood-bottles"
+        data-drop="blood-label"
+        data-on={labelled || undefined}
+        data-active={(purpleDone && !labelled) || undefined}
+        data-over={(hoverDrop === 'blood-label' && drag?.kind === 'label') || undefined}
+        onClick={() => !labelled && onMiss(purpleDone ? 'Drag the Specimen Label below onto the bottles!' : 'Fill Red (TSH) then Purple (G6PD) before labelling.')}
+      >
+        <b>{labelled ? '✓ Labelled: Mrs Lai · 29F · G2P1 · Cord Blood · Date & Time' : purpleDone ? 'Drop Specimen Label Here' : 'Specimen Rack · Both Bottles'}</b>
+        <small>{labelled ? 'Ready for mother admission ward via escort team' : purpleDone ? 'Drag the label sticker onto this rack or the tubes' : 'Fill Red (TSH) 1st, then Purple (G6PD) 2nd'}</small>
       </div>
+
+      {/* Draggable Game Tool Dock */}
+      <p className="nurse-kicker">Cord Blood Tray · Drag tools onto the vein &amp; bottles</p>
+      <div className="sim-blood-dock">
+        <button
+          type="button"
+          className="sim-blood-tool"
+          data-testid="nurse-blood-syringe"
+          data-on={hasSyringe || undefined}
+          data-done={purpleDone || undefined}
+          data-active={(!purpleDone && (nextStage === 'syringe' || nextStage === 'vein' || nextStage === 'red' || nextStage === 'purple')) || undefined}
+          data-dragging={(drag?.kind === 'syringe') || undefined}
+          aria-label="10 ml syringe"
+          onPointerDown={(e) => startToolDrag('syringe', e)}
+        >
+          <SyringeSvg fillPct={fillPct} />
+          <b>10 ml Syringe</b>
+          <small>
+            {purpleDone
+              ? '✓ Both tubes filled'
+              : redDone
+                ? '5 ml · Drag to Purple'
+                : drawn
+                  ? '10 ml · Drag to Red 1st'
+                  : hasSyringe
+                    ? 'In hand · Drag to Vein'
+                    : 'Drag to Vein to draw'}
+          </small>
+          <span className="sim-bar" data-tone="blood" aria-hidden="true">
+            <i style={{ width: `${fillPct}%` }} />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="sim-blood-tool"
+          data-testid="nurse-blood-label"
+          data-on={labelled || undefined}
+          data-done={labelled || undefined}
+          data-active={(purpleDone && !labelled) || undefined}
+          data-dragging={(drag?.kind === 'label') || undefined}
+          aria-label="Specimen Label"
+          onPointerDown={(e) => startToolDrag('label', e)}
+        >
+          <SpecimenLabelSvg />
+          <b>Specimen Label</b>
+          <small>{labelled ? '✓ Both labelled' : purpleDone ? 'Drag onto bottles' : 'Mrs Lai · Date & Time'}</small>
+        </button>
+      </div>
+
+      {/* Live Visual Drag Ghost */}
+      {drag && (
+        <div className="sim-blood-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">
+          {drag.kind === 'syringe' ? <SyringeSvg fillPct={fillPct} large /> : <SpecimenLabelSvg large />}
+        </div>
+      )}
     </div>
   )
 }
