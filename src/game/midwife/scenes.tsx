@@ -20,9 +20,38 @@ type Act = (id: string) => void
 type Warn = (text: string) => void
 
 const SKIN_EDGE = '#9c6648'
+const BABY_EDGE = '#a66b52'
 const GLOVE_EDGE = '#9b8b68'
 const BLOOD = '#9a1020'
 
+function CalloutPill({
+  x,
+  y,
+  w,
+  text,
+  tone = 'amber',
+}: {
+  x: number
+  y: number
+  w: number
+  text: string
+  tone?: 'amber' | 'slate' | 'green'
+}) {
+  const fill = tone === 'green' ? '#145c3a' : tone === 'amber' ? '#92400e' : '#334155'
+  const stroke = tone === 'green' ? '#86efac' : tone === 'amber' ? '#fcd34d' : '#cbd5e1'
+  const pillW = Math.min(228, Math.max(w, text.length * 5.9 + 18))
+  const cx = Math.min(234 - pillW / 2, Math.max(6 + pillW / 2, x))
+  return (
+    <g pointerEvents="none">
+      <rect x={cx - pillW / 2} y={y - 7.5} width={pillW} height="15" rx="7.5" fill={fill} fillOpacity="0.94" stroke={stroke} strokeWidth="0.9" />
+      <text x={cx} y={y + 1.9} textAnchor="middle" fontSize="4.6" fontWeight="700" fill="#fffcf8" letterSpacing="0.02em">
+        {text}
+      </text>
+    </g>
+  )
+}
+
+/** Anatomically contoured surgical gloved hand, fingers pointing up (angle=0). */
 function GloveHand({
   p,
   x,
@@ -31,6 +60,7 @@ function GloveHand({
   scale = 1,
   pad = false,
   press = false,
+  mirror = false,
 }: {
   p: string
   x: number
@@ -39,104 +69,200 @@ function GloveHand({
   scale?: number
   pad?: boolean
   press?: boolean
+  mirror?: boolean
 }) {
+  const fill = press ? '#e5d4b0' : `url(#${p}-glove)`
+  const sx = mirror ? -scale : scale
   return (
-    <g transform={`translate(${x} ${y}) rotate(${angle}) scale(${scale})`} pointerEvents="none" filter={`url(#${p}-shadow)`}>
+    <g transform={`translate(${x} ${y}) rotate(${angle}) scale(${sx} ${scale})`} pointerEvents="none" filter={`url(#${p}-shadow)`}>
       {pad && (
         <g>
-          <rect x="-18" y="-35" width="36" height="17" rx="4" fill="#fcfbf7" stroke="#b5b2a4" strokeWidth="1" />
-          <path d="M-13 -29 h26 M-13 -25 h26 M-13 -21 h26" stroke="#d9d6ca" strokeWidth="0.9" />
+          <rect x="-19" y="-33" width="38" height="16" rx="4.5" fill="#fcfbf7" stroke="#b5b2a4" strokeWidth="1" />
+          <path d="M-13 -28 h26 M-13 -24.5 h26 M-13 -21 h26" stroke="#dad6c9" strokeWidth="0.9" strokeLinecap="round" />
         </g>
       )}
+      {/* Wrist cuff */}
+      <path d="M-8.5 11 L-9.5 22 Q0 24 9.5 22 L8.5 11 Z" fill={fill} stroke={GLOVE_EDGE} strokeWidth="0.85" />
+      <path d="M-8.5 14 Q0 15.8 8.5 14" stroke={GLOVE_EDGE} strokeWidth="0.65" fill="none" opacity="0.6" />
+      {/* Contoured palm + thumb + tapered fingers */}
       <path
-        d="M-11 4 Q-12 -6 -9 -10 L9 -10 Q12 -6 11 4 Q10 12 0 13 Q-10 12 -11 4 Z"
-        fill={press ? '#e4d3ae' : `url(#${p}-glove)`}
+        d="M-10.5 2
+           C-11.5 -3 -11 -7.5 -9.5 -9.5
+           L-9.5 -20.5 C-9.5 -23 -6.2 -23 -5.8 -20.5 L-5.2 -10.5
+           L-4.6 -24.5 C-4.4 -27.2 -0.9 -27.2 -0.6 -24.5 L-0.2 -10.5
+           L0.6 -23.8 C0.9 -26.4 4.3 -26.4 4.5 -23.8 L4.6 -10.2
+           L5.6 -19.2 C5.9 -21.5 9.1 -21.5 9.2 -19.2 L9.5 -8.5
+           C10.8 -5.5 11 0.5 9.6 6
+           C8.4 10.6 4.5 13 0 13
+           C-4.8 13 -8.6 10.8 -10.2 6.5
+           C-12.6 4.5 -16 1.5 -17.2 -3.2
+           C-17.8 -5.6 -15 -7.2 -13.4 -5.2
+           L-10.5 -0.8 Z"
+        fill={fill}
         stroke={GLOVE_EDGE}
         strokeWidth="0.9"
+        strokeLinejoin="round"
       />
-      {[-7.2, -2.4, 2.4, 7.2].map((fx, i) => (
-        <rect
-          key={fx}
-          x={fx - 2.3}
-          y={-10 - [13, 16, 15, 11][i]}
-          width="4.6"
-          height={[14, 17, 16, 12][i]}
-          rx="2.3"
-          fill={press ? '#e4d3ae' : `url(#${p}-glove)`}
-          stroke={GLOVE_EDGE}
-          strokeWidth="0.8"
-        />
-      ))}
-      <path d="M-11 2 Q-17 -2 -18 -9 Q-17 -12 -14 -10 L-10 -4" fill={press ? '#e4d3ae' : `url(#${p}-glove)`} stroke={GLOVE_EDGE} strokeWidth="0.8" />
+      {/* Subtle knuckle & palm creases */}
+      <path d="M-5.2 -10.5 L-4.8 -8 M-0.2 -10.5 L0 -7.8 M4.6 -10.2 L4.4 -8" stroke={GLOVE_EDGE} strokeWidth="0.65" opacity="0.65" />
+      <path d="M-6 0 Q0 -2 6 0.5" stroke={GLOVE_EDGE} strokeWidth="0.6" fill="none" opacity="0.45" />
     </g>
   )
 }
 
-function BabyHeadArt({ p, face = 0, r = 28 }: { p: string; face?: number; r?: number }) {
+/** Two contoured gloved fingers (index + middle) sweeping gently along the baby's neck. */
+function SweepFingers({ p, x, y, angle }: { p: string; x: number; y: number; angle: number }) {
   return (
-    <g>
-      <circle r={r} fill={`url(#${p}-skin)`} stroke={SKIN_EDGE} strokeWidth="1.1" />
+    <g transform={`translate(${x} ${y}) rotate(${angle})`} pointerEvents="none" filter={`url(#${p}-shadow)`}>
       <path
-        d={`M${-r * 0.96} ${r * 0.14} Q${-r} ${-r * 1.06} 0 ${-r} Q${r} ${-r * 1.06} ${r * 0.96} ${r * 0.14} Q${r * 0.5} ${r * 0.42} 0 ${r * 0.38} Q${-r * 0.5} ${r * 0.42} ${-r * 0.96} ${r * 0.14} Z`}
-        fill={`url(#${p}-crown)`}
+        d="M-6.5 6 C-7 1 -6.2 -4 -5.4 -13.5 C-5.1 -16.2 -1.2 -16.2 -0.8 -13.5 L-0.2 -3
+           L0.7 -11.5 C1.1 -14.2 4.8 -14.2 5 -11.5 L5.6 1.5
+           C6.4 5.5 5 11.5 0 12.2 C-4.8 12.5 -6.5 9.2 -6.5 6 Z"
+        fill={`url(#${p}-glove)`}
+        stroke={GLOVE_EDGE}
+        strokeWidth="0.9"
+        strokeLinejoin="round"
       />
-      {[-15, -9, -3, 3, 9, 15].map((x) => (
-        <path key={x} d={`M${x * 0.85} ${-r * 0.86} q${x * 0.16} 11 ${x * 0.06} 23`} stroke="#5a4538" strokeWidth="0.85" fill="none" opacity="0.62" />
-      ))}
-      {/* Subtle sagittal suture & posterior fontanelle */}
-      <path d={`M0 ${r * 0.25} L0 ${-r * 0.45} M0 ${-r * 0.45} L${-r * 0.38} ${-r * 0.78} M0 ${-r * 0.45} L${r * 0.38} ${-r * 0.78}`} stroke="#c7a590" strokeWidth="0.9" fill="none" opacity="0.45" />
-      <ellipse cx={-r * 0.25} cy={-r * 0.4} rx={r * 0.26} ry={r * 0.16} fill="#ffffff" opacity="0.16" transform="rotate(-18)" />
-      {face > 0 && (
-        <g opacity={face}>
-          <path d={`M-11 ${r * 0.5} Q-7 ${r * 0.44} -3 ${r * 0.52} M11 ${r * 0.5} Q7 ${r * 0.44} 3 ${r * 0.52}`} stroke={SKIN_EDGE} strokeWidth="0.9" fill="none" />
-          <path d={`M-10 ${r * 0.62} q3.5 2 6.5 0 M10 ${r * 0.62} q-3.5 2 -6.5 0`} stroke="#5a3428" strokeWidth="1" fill="none" />
-          <ellipse cy={r * 0.74} rx="3.2" ry="2.4" fill="#d89a88" stroke={SKIN_EDGE} strokeWidth="0.6" />
-          <path d={`M-4.5 ${r * 0.88} q4.5 2.4 9 0`} stroke="#8a3a3a" strokeWidth="1" fill="none" />
-          <ellipse cx={-r * 0.98} cy="2" rx="2.8" ry="5.6" fill="#dfb094" stroke={SKIN_EDGE} strokeWidth="0.7" />
-          <ellipse cx={r * 0.98} cy="2" rx="2.8" ry="5.6" fill="#dfb094" stroke={SKIN_EDGE} strokeWidth="0.7" />
-        </g>
-      )}
+      <path d="M-4 -6.5 h2.4 M1.4 -5 h2.4" stroke={GLOVE_EDGE} strokeWidth="0.6" opacity="0.55" />
     </g>
   )
 }
 
+/**
+ * Clean lithotomy perineal backdrop (240 x 180) with draped flexed thighs hugging the inguinal creases
+ * (no stray skin triangles), soft anatomical labia contours, deep birth canal cavity, and stretched perineum.
+ */
 function PerineumBackdrop({ p, open = 1, tear = false }: { p: string; open?: number; tear?: boolean }) {
-  const rx = 20 + open * 14
-  const ry = 18 + open * 14
+  const rx = 21 + open * 12
+  const ry = 19 + open * 13
   return (
     <g filter={`url(#${p}-grain)`}>
       <rect width="240" height="180" fill={`url(#${p}-drape)`} />
       <path d="M0 0 Q42 48 34 180 L0 180 Z" fill={`url(#${p}-drape-fold)`} />
       <path d="M240 0 Q198 48 206 180 L240 180 Z" fill={`url(#${p}-drape-fold)`} />
-      {/* Draped flexed thighs & central pelvic region */}
-      <path d="M-4 12 C42 8 68 38 70 90 C72 132 54 164 30 182 L-4 182 Z" fill={`url(#${p}-thigh-l)`} stroke="#9c684a" strokeWidth="0.8" />
-      <path d="M244 12 C198 8 172 38 170 90 C168 132 186 164 210 182 L244 182 Z" fill={`url(#${p}-thigh-r)`} stroke="#9c684a" strokeWidth="0.8" />
-      <path d="M-4 -2 L76 -2 C64 42 58 92 54 182 L-4 182 Z" fill={`url(#${p}-drape)`} stroke="#365d68" strokeWidth="1.2" />
-      <path d="M244 -2 L164 -2 C176 42 182 92 186 182 L244 182 Z" fill={`url(#${p}-drape)`} stroke="#365d68" strokeWidth="1.2" />
-      <path d="M22 4 Q34 70 28 176" stroke="#9ec9d4" strokeWidth="2" strokeOpacity="0.24" fill="none" />
-      <path d="M218 4 Q206 70 212 176" stroke="#9ec9d4" strokeWidth="2" strokeOpacity="0.24" fill="none" />
+
+      {/* Central maternal pelvic & perineal field */}
       <path
-        d="M66 24 C88 12 152 12 174 24 C186 56 188 112 170 146 C152 164 88 164 70 146 C52 112 54 56 66 24 Z"
+        d="M50 18 C78 10 162 10 190 18 C200 54 198 112 182 148 C160 164 80 164 58 148 C42 112 40 54 50 18 Z"
         fill={`url(#${p}-skin)`}
         stroke="#a87051"
-        strokeWidth="1"
+        strokeWidth="0.9"
       />
-      {/* Upper & lower sterile drape hems */}
-      <path d="M44 -2 L196 -2 L188 26 Q120 34 52 26 Z" fill={`url(#${p}-drape)`} stroke="#365d68" strokeWidth="1.2" />
-      <path d="M52 152 Q120 162 188 152 L198 182 L42 182 Z" fill={`url(#${p}-drape)`} stroke="#365d68" strokeWidth="1.2" />
+      {/* Soft medial inguinal & gluteal contour shading */}
+      <path d="M67 28 C61 62 63 106 76 142" stroke="#b97f5e" strokeWidth="4.5" strokeOpacity="0.22" strokeLinecap="round" fill="none" />
+      <path d="M173 28 C179 62 177 106 164 142" stroke="#b97f5e" strokeWidth="4.5" strokeOpacity="0.22" strokeLinecap="round" fill="none" />
 
-      {/* Anatomical labia contour & introitus */}
-      <path d={`M120 ${86 - ry - 12} C${120 - rx - 18} ${86 - ry} ${120 - rx - 14} 86 ${120 - rx - 6} ${86 + ry + 6}`} fill="none" stroke="#a86f50" strokeWidth="1.3" opacity="0.7" />
-      <path d={`M120 ${86 - ry - 12} C${120 + rx + 18} ${86 - ry} ${120 + rx + 14} 86 ${120 + rx + 6} ${86 + ry + 6}`} fill="none" stroke="#a86f50" strokeWidth="1.3" opacity="0.7" />
-      <ellipse cx="120" cy="86" rx={rx} ry={ry} fill={`url(#${p}-mucosa)`} stroke="#8c303e" strokeWidth="1.2" />
-      {/* Stretched perineum */}
+      {/* Sterile leg drapes smoothly covering flexed thighs along the groin fold (zero stray triangles) */}
+      <path d="M-4 -2 L72 -2 C61 42 58 92 67 152 L56 182 L-4 182 Z" fill={`url(#${p}-drape)`} stroke="#365d68" strokeWidth="1.2" />
+      <path d="M244 -2 L168 -2 C179 42 182 92 173 152 L184 182 L244 182 Z" fill={`url(#${p}-drape)`} stroke="#365d68" strokeWidth="1.2" />
+      <path d="M22 4 Q34 70 28 176" stroke="#9ec9d4" strokeWidth="2" strokeOpacity="0.24" fill="none" />
+      <path d="M218 4 Q206 70 212 176" stroke="#9ec9d4" strokeWidth="2" strokeOpacity="0.24" fill="none" />
+
+      {/* Upper abdominal & lower under-buttock sterile drapes */}
+      <path d="M40 -2 L200 -2 L192 24 Q120 32 48 24 Z" fill={`url(#${p}-drape)`} stroke="#365d68" strokeWidth="1.2" />
+      <path d="M54 20 Q120 28 186 20" stroke="#95c5d1" strokeWidth="1" strokeOpacity="0.4" fill="none" />
+      <path d="M48 150 Q120 160 192 150 L202 182 L38 182 Z" fill={`url(#${p}-drape)`} stroke="#365d68" strokeWidth="1.2" />
+      <path d="M68 158 Q120 166 172 158 L178 180 L62 180 Z" fill="#edf2f0" stroke="#bcc7c2" strokeWidth="0.9" />
+
+      {/* Anatomical labia majora contours */}
+      <path d={`M120 ${84 - ry - 11} C${120 - rx - 15} ${84 - ry} ${120 - rx - 12} 84 ${120 - rx - 5} ${84 + ry + 5}`} fill="none" stroke="#a86f50" strokeWidth="1.2" strokeLinecap="round" opacity="0.65" />
+      <path d={`M120 ${84 - ry - 11} C${120 + rx + 15} ${84 - ry} ${120 + rx + 12} 84 ${120 + rx + 5} ${84 + ry + 5}`} fill="none" stroke="#a86f50" strokeWidth="1.2" strokeLinecap="round" opacity="0.65" />
+
+      {/* Stretched, pale glistening perineal body */}
       <path
-        d={`M${120 - rx * 0.78} ${86 + ry * 0.72} Q120 ${86 + ry + 18} ${120 + rx * 0.78} ${86 + ry * 0.72} Q120 ${86 + ry + 3} ${120 - rx * 0.78} ${86 + ry * 0.72} Z`}
+        d={`M${120 - rx * 0.78} ${84 + ry * 0.72} Q120 ${84 + ry + 17} ${120 + rx * 0.78} ${84 + ry * 0.72} Q120 ${84 + ry + 3} ${120 - rx * 0.78} ${84 + ry * 0.72} Z`}
         fill={`url(#${p}-perineum-bulge)`}
-        opacity="0.88"
+        opacity="0.9"
       />
-      {tear && <path d={`M118 ${86 + ry + 1} l2 6 l2 -4`} stroke={BLOOD} strokeWidth="1.4" fill="none" />}
-      <ellipse cx="120" cy="144" rx="5.5" ry="4.2" fill="#82423d" stroke="#a66454" strokeWidth="0.8" />
+      <path d={`M${120 - rx * 0.42} ${84 + ry + 6} Q120 ${84 + ry + 10} ${120 + rx * 0.42} ${84 + ry + 6}`} stroke="#fff8f2" strokeWidth="1.3" strokeLinecap="round" fill="none" opacity="0.72" />
+
+      {/* Distended vulvar introitus with real birth canal depth */}
+      <ellipse cx="120" cy="84" rx={rx} ry={ry} fill={`url(#${p}-canal)`} stroke="#8c303e" strokeWidth="1.4" />
+      <ellipse cx="120" cy="84" rx={rx - 1.5} ry={ry - 1.5} fill="none" stroke="#c86572" strokeWidth="1.2" opacity="0.55" />
+
+      {tear && <path d={`M118.5 ${84 + ry + 1} l1.5 5.5 l1.8 -3.8`} stroke={BLOOD} strokeWidth="1.3" strokeLinecap="round" fill="none" />}
+      {/* Anal verge */}
+      <ellipse cx="120" cy="142" rx="5.2" ry="3.8" fill="#82423d" stroke="#a66454" strokeWidth="0.75" />
+      <ellipse cx="120" cy="142" rx="2.4" ry="1.8" fill="#522121" />
+    </g>
+  )
+}
+
+/**
+ * Anatomically proportioned newborn head (occiput/crown superiorly, gentle newborn face inferiorly).
+ * Soft feathered wet dark hair with realistic wisps — no harsh helmet cut or painted Y-crosshair.
+ */
+function NewbornHeadArt({ p, face = 0, r = 27 }: { p: string; face?: number; r?: number }) {
+  const rx = r * 0.94
+  const ry = r * 1.03
+  return (
+    <g>
+      {/* Small anatomical newborn ears at cheek/temple level */}
+      {face > 0.25 && (
+        <g opacity={Math.min(1, (face - 0.2) * 1.4)}>
+          <ellipse cx={-rx * 0.99} cy={ry * 0.22} rx="2.7" ry="5.4" fill="#e4b092" stroke={BABY_EDGE} strokeWidth="0.75" />
+          <path d={`M${-rx * 0.99} ${ry * 0.14} q-1.2 2.2 0 4.4`} stroke={BABY_EDGE} strokeWidth="0.6" fill="none" opacity="0.7" />
+          <ellipse cx={rx * 0.99} cy={ry * 0.22} rx="2.7" ry="5.4" fill="#e4b092" stroke={BABY_EDGE} strokeWidth="0.75" />
+          <path d={`M${rx * 0.99} ${ry * 0.14} q1.2 2.2 0 4.4`} stroke={BABY_EDGE} strokeWidth="0.6" fill="none" opacity="0.7" />
+        </g>
+      )}
+
+      {/* Rounded oval newborn cranium & soft cheeks */}
+      <path
+        d={`M0 ${-ry}
+           C${rx * 0.72} ${-ry} ${rx * 1.02} ${-ry * 0.45} ${rx} ${ry * 0.12}
+           C${rx * 0.98} ${ry * 0.64} ${rx * 0.58} ${ry * 0.98} 0 ${ry}
+           C${-rx * 0.58} ${ry * 0.98} ${-rx * 0.98} ${ry * 0.64} ${-rx} ${ry * 0.12}
+           C${-rx * 1.02} ${-ry * 0.45} ${-rx * 0.72} ${-ry} 0 ${-ry} Z`}
+        fill={`url(#${p}-baby-skin)`}
+        stroke={BABY_EDGE}
+        strokeWidth="1.05"
+      />
+
+      {/* Natural wet dark newborn scalp hair with soft feathered hairline */}
+      <path
+        d={`M${-rx * 0.96} ${ry * 0.12}
+           C${-rx * 1.02} ${-ry * 0.48} ${-rx * 0.72} ${-ry * 1.01} 0 ${-ry * 1.01}
+           C${rx * 0.72} ${-ry * 1.01} ${rx * 1.02} ${-ry * 0.48} ${rx * 0.96} ${ry * 0.12}
+           C${rx * 0.78} ${-ry * 0.02} ${rx * 0.58} ${-ry * 0.14} ${rx * 0.28} ${-ry * 0.1}
+           Q0 ${-ry * 0.02} ${-rx * 0.28} ${-ry * 0.1}
+           C${-rx * 0.58} ${-ry * 0.14} ${-rx * 0.78} ${-ry * 0.02} ${-rx * 0.96} ${ry * 0.12} Z`}
+        fill={`url(#${p}-crown)`}
+      />
+      {/* Delicate wet hair wisps & soft sheen */}
+      {[-15, -9, -3, 3, 9, 15].map((dx, i) => (
+        <path
+          key={dx}
+          d={`M${dx * 0.7} ${-ry * 0.88} Q${dx * 1.05} ${-ry * 0.42} ${dx * 0.82} ${-ry * 0.06}`}
+          stroke={i % 2 === 0 ? '#5c4639' : '#3a2920'}
+          strokeWidth="0.9"
+          strokeLinecap="round"
+          fill="none"
+          opacity="0.58"
+        />
+      ))}
+      <ellipse cx={-rx * 0.24} cy={-ry * 0.5} rx={rx * 0.26} ry={ry * 0.14} fill="#ffffff" opacity="0.14" transform="rotate(-18)" />
+
+      {/* Newborn facial features in natural proportions (visible once head extends) */}
+      {face > 0 && (
+        <g opacity={face}>
+          {/* Rosy plump newborn cheeks */}
+          <circle cx={-rx * 0.46} cy={ry * 0.48} r={rx * 0.24} fill={`url(#${p}-baby-cheek)`} />
+          <circle cx={rx * 0.46} cy={ry * 0.48} r={rx * 0.24} fill={`url(#${p}-baby-cheek)`} />
+          {/* Gentle brows */}
+          <path d={`M${-rx * 0.52} ${ry * 0.18} Q${-rx * 0.34} ${ry * 0.11} ${-rx * 0.16} ${ry * 0.18}`} stroke="#6e4a38" strokeWidth="0.85" strokeLinecap="round" fill="none" opacity="0.72" />
+          <path d={`M${rx * 0.52} ${ry * 0.18} Q${rx * 0.34} ${ry * 0.11} ${rx * 0.16} ${ry * 0.18}`} stroke="#6e4a38" strokeWidth="0.85" strokeLinecap="round" fill="none" opacity="0.72" />
+          {/* Peacefully closed newborn eyelids */}
+          <path d={`M${-rx * 0.5} ${ry * 0.32} Q${-rx * 0.33} ${ry * 0.39} ${-rx * 0.17} ${ry * 0.32}`} stroke="#4d2c22" strokeWidth="1.05" strokeLinecap="round" fill="none" />
+          <path d={`M${rx * 0.5} ${ry * 0.32} Q${rx * 0.33} ${ry * 0.39} ${rx * 0.17} ${ry * 0.32}`} stroke="#4d2c22" strokeWidth="1.05" strokeLinecap="round" fill="none" />
+          {/* Petite rounded newborn button nose */}
+          <path d={`M-2.2 ${ry * 0.49} Q0 ${ry * 0.56} 2.2 ${ry * 0.49}`} stroke="#a46950" strokeWidth="0.95" strokeLinecap="round" fill="none" />
+          <ellipse cx="0" cy={ry * 0.47} rx="2.6" ry="1.8" fill="#f7d5be" opacity="0.55" />
+          {/* Relaxed tiny newborn lips & soft chin dimple */}
+          <path d={`M-4.2 ${ry * 0.69} Q0 ${ry * 0.76} 4.2 ${ry * 0.69}`} stroke="#9c4844" strokeWidth="1.05" strokeLinecap="round" fill="none" />
+          <path d={`M-2.5 ${ry * 0.74} Q0 ${ry * 0.79} 2.5 ${ry * 0.74}`} stroke="#c4786e" strokeWidth="0.7" strokeLinecap="round" fill="none" opacity="0.7" />
+        </g>
+      )}
     </g>
   )
 }
@@ -164,36 +290,67 @@ export function CrownScene({ done, onAct }: { done: Done; onAct: Act }) {
     return () => cancelAnimationFrame(raf)
   }, [headOn, perineumOn])
 
+  const open = 0.85 + ease * 0.15
+  const rx = 21 + open * 12
+  const ry = 19 + open * 13
+
   return (
     <div className="mw-stage">
       <div className="mw-canvas-wrap">
         <svg viewBox="0 0 240 180" role="img" aria-label="Crowning head and perineum: place one hand on the head and the other on the perineum.">
           <AtlasDefs p="mwc" />
-          <PerineumBackdrop p="mwc" open={0.85 + ease * 0.15} tear={ease > 0.85} />
-          <g transform={`translate(120 ${86 + ease * 10}) scale(${0.92 + ease * 0.14})`}>
-            <BabyHeadArt p="mwc" face={ease * 0.85} r={27} />
+          <defs>
+            {/* Clip emerging head smoothly inside the introitus until it extends */}
+            <clipPath id="mwc-introitus-clip">
+              <ellipse cx="120" cy="84" rx={rx - 1 + ease * 26} ry={ry - 1 + ease * 26} />
+            </clipPath>
+          </defs>
+          <PerineumBackdrop p="mwc" open={open} tear={ease > 0.85} />
+
+          <g clipPath="url(#mwc-introitus-clip)">
+            {/* At crowning (ease=0), the flexed occiput fills the introitus; as ease->1, the head extends and face emerges */}
+            <g transform={`translate(120 ${98 + ease * 2}) scale(${0.96 + ease * 0.08})`}>
+              <NewbornHeadArt p="mwc" face={Math.max(0, (ease - 0.15) / 0.85)} r={27} />
+              {/* Flexed crowning occiput hair dome visible before extension, fading smoothly as brow & face extend */}
+              {ease < 0.85 && (
+                <ellipse cx="0" cy="-12" rx="25" ry="26" fill="url(#mwc-crown)" opacity={Math.max(0, 1 - ease * 1.35)} />
+              )}
+              {ease < 0.85 && (
+                <g opacity={Math.max(0, 1 - ease * 1.35)}>
+                  {[-14, -7, 0, 7, 14].map((dx, i) => (
+                    <path key={dx} d={`M${dx * 0.75} -34 Q${dx * 1.05} -14 ${dx * 0.8} 8`} stroke={i % 2 === 0 ? '#5c4639' : '#3a2920'} strokeWidth="0.9" fill="none" opacity="0.55" />
+                  ))}
+                  <ellipse cx="-7" cy="-20" rx="7" ry="4" fill="#ffffff" opacity="0.14" transform="rotate(-18 -7 -20)" />
+                </g>
+              )}
+            </g>
           </g>
 
-          <g onClick={() => onAct('crown-head')} style={{ cursor: headOn ? 'default' : 'pointer' }} role="button" aria-label="Place one hand on the baby's head">
-            <circle cx="120" cy="82" r="30" fill={headOn ? 'rgba(29,107,69,0.08)' : 'rgba(180,83,9,0.16)'} stroke={headOn ? '#1d6b45' : '#b45309'} strokeWidth={headOn ? 1.5 : 2} strokeDasharray={headOn ? undefined : '4 3'} />
-            {!headOn && (
-              <text x="120" y="45" textAnchor="middle" fontSize="6.2" fontWeight="700" fill="#fffcf8">
-                1. TAP HEAD (FLEXION)
-              </text>
-            )}
-          </g>
+          {/* Subtle stretched anterior labial edge framing the crowning occiput */}
+          <path
+            d={`M${120 - rx * 0.92} 84 A${rx} ${ry} 0 0 1 ${120 + rx * 0.92} 84`}
+            fill="none"
+            stroke="#9a3a48"
+            strokeWidth="1.5"
+            opacity={1 - ease * 0.5}
+          />
 
-          <g onClick={() => onAct('crown-perineum')} style={{ cursor: perineumOn ? 'default' : 'pointer' }} role="button" aria-label="Place the other hand on mother's perineum">
-            <ellipse cx="120" cy="132" rx="34" ry="15" fill={perineumOn ? 'rgba(29,107,69,0.1)' : headOn ? 'rgba(180,83,9,0.2)' : 'rgba(255,255,255,0.14)'} stroke={perineumOn ? '#1d6b45' : headOn ? '#b45309' : '#78716c'} strokeWidth={headOn && !perineumOn ? 2 : 1.4} strokeDasharray={perineumOn ? undefined : '4 3'} />
-            {!perineumOn && (
-              <text x="120" y="135" textAnchor="middle" fontSize="5.8" fontWeight="700" fill={headOn ? '#7c2d12' : '#44403c'}>
-                2. GUARD PERINEUM
-              </text>
-            )}
-          </g>
+          {!(headOn && perineumOn) && (
+            <>
+              <g onClick={() => onAct('crown-head')} style={{ cursor: headOn ? 'default' : 'pointer' }} role="button" aria-label="Place one hand on the baby's head">
+                <circle cx="120" cy="84" r="31" fill={headOn ? 'rgba(29,107,69,0.08)' : 'rgba(180,83,9,0.14)'} stroke={headOn ? '#1d6b45' : '#b45309'} strokeWidth={headOn ? 1.5 : 1.9} strokeDasharray={headOn ? undefined : '4 3'} />
+                {!headOn && <CalloutPill x={120} y={22} w={132} text="1. TAP HEAD (FLEXION)" tone="amber" />}
+              </g>
 
-          {headOn && <GloveHand p="mwc" x={120} y={44 + ease * 4} angle={180} scale={0.9} press={ease > 0.1} />}
-          {perineumOn && <GloveHand p="mwc" x={120} y={160 + ease * 4} angle={0} scale={0.95} pad press={ease > 0.1} />}
+              <g onClick={() => onAct('crown-perineum')} style={{ cursor: perineumOn ? 'default' : 'pointer' }} role="button" aria-label="Place the other hand on mother's perineum">
+                <ellipse cx="120" cy="130" rx="34" ry="14" fill={perineumOn ? 'rgba(29,107,69,0.1)' : headOn ? 'rgba(180,83,9,0.18)' : 'rgba(255,255,255,0.1)'} stroke={perineumOn ? '#1d6b45' : headOn ? '#b45309' : '#64748b'} strokeWidth={headOn && !perineumOn ? 1.9 : 1.4} strokeDasharray={perineumOn ? undefined : '4 3'} />
+                {!perineumOn && <CalloutPill x={120} y={156} w={118} text="2. GUARD PERINEUM" tone={headOn ? 'amber' : 'slate'} />}
+              </g>
+            </>
+          )}
+
+          {headOn && <GloveHand p="mwc" x={120} y={40 + ease * 4} angle={180} scale={0.86} press={ease > 0.1} />}
+          {perineumOn && <GloveHand p="mwc" x={120} y={156 + ease * 4} angle={0} scale={0.9} pad press={ease > 0.1} />}
         </svg>
         <div className="mw-hud-bar">
           <span>CROWN CONTROL</span>
@@ -254,10 +411,10 @@ export function NuchalScene({ done, onAct }: { done: Done; onAct: Act }) {
     last.current = null
   }
 
-  const angleDeg = -140 + sweep * 280
+  const angleDeg = -150 + sweep * 120
   const rad = (angleDeg * Math.PI) / 180
-  const fx = 120 + Math.cos(rad) * 40
-  const fy = 92 + Math.sin(rad) * 40
+  const fx = 120 + Math.cos(rad) * 35
+  const fy = 86 + Math.sin(rad) * 35
 
   return (
     <div className="mw-stage">
@@ -273,30 +430,37 @@ export function NuchalScene({ done, onAct }: { done: Done; onAct: Act }) {
           style={{ cursor: checked ? 'default' : 'grab' }}
         >
           <AtlasDefs p="mwn" />
-          <PerineumBackdrop p="mwn" open={0.7} />
-          <circle cx="120" cy="92" r="40" fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth="8" strokeDasharray="5 4" />
-          <circle cx="120" cy="92" r="40" fill="none" stroke={checked ? '#1d6b45' : '#b45309'} strokeWidth="7" strokeLinecap="round" strokeDasharray={`${sweep * 251} 260`} transform="rotate(-140 120 92)" />
-          <g transform="translate(120 92)">
-            <BabyHeadArt p="mwn" face={1} r={30} />
+          <PerineumBackdrop p="mwn" open={0.72} />
+
+          {/* Subtle neck emerging from introitus behind the delivered head */}
+          <ellipse cx="120" cy="84" rx="20" ry="18" fill="url(#mwn-baby-skin)" stroke={BABY_EDGE} strokeWidth="0.9" />
+
+          {/* Clean sweep arc along the back and sides of the neck */}
+          <path
+            d="M86 102 A36 36 0 1 1 154 102"
+            fill="none"
+            stroke="rgba(255,255,255,0.55)"
+            strokeWidth="5.5"
+            strokeLinecap="round"
+            strokeDasharray="4 4"
+          />
+          <path
+            d="M86 102 A36 36 0 1 1 154 102"
+            fill="none"
+            stroke={checked ? '#1d6b45' : '#b45309'}
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeDasharray={`${sweep * 142} 160`}
+          />
+
+          <g transform="translate(120 94)" filter="url(#mwn-shadow)">
+            <NewbornHeadArt p="mwn" face={1} r={27} />
           </g>
-          <g transform={`translate(${fx} ${fy}) rotate(${angleDeg + 90})`} pointerEvents="none" filter="url(#mwn-shadow)">
-            <rect x="-5" y="-12" width="4.5" height="18" rx="2.2" fill="url(#mwn-glove)" stroke={GLOVE_EDGE} strokeWidth="0.9" />
-            <rect x="0.5" y="-10" width="4.5" height="16" rx="2.2" fill="url(#mwn-glove)" stroke={GLOVE_EDGE} strokeWidth="0.9" />
-            <circle cx="0" cy="8" r="6" fill="url(#mwn-glove)" stroke={GLOVE_EDGE} strokeWidth="0.9" />
-          </g>
-          {!checked && (
-            <text x="120" y="24" textAnchor="middle" fontSize="5.4" fontWeight="700" fill="#fffcf8">
-              SWEEP FINGERS AROUND NECK ({Math.round(sweep * 100)}%)
-            </text>
-          )}
-          {checked && (
-            <g>
-              <rect x="14" y="11" width="212" height="20" rx="10" fill="#1d6b45" />
-              <text x="120" y="24" textAnchor="middle" fontSize="5.4" fontWeight="700" fill="#fff">
-                ✓ CLEAR · NO NUCHAL CORD FELT
-              </text>
-            </g>
-          )}
+
+          <SweepFingers p="mwn" x={fx} y={fy} angle={angleDeg + 90} />
+
+          {!checked && <CalloutPill x={120} y={20} w={164} text={`SWEEP FINGERS AROUND NECK (${Math.round(sweep * 100)}%)`} tone="amber" />}
+          {checked && <CalloutPill x={120} y={20} w={164} text="✓ CLEAR · NO NUCHAL CORD FELT" tone="green" />}
         </svg>
         <div className="mw-hud-bar">
           <span>NUCHAL CHECK</span>
@@ -348,7 +512,8 @@ export function ShouldersScene({ done, onAct, onWarn }: { done: Done; onAct: Act
     if (postDone) setPostProg(1)
   }, [postDone])
 
-  const yShift = antProg * 14 - postProg * 26 + force * 4
+  // Gentle clinically proportioned vertical shift: downward for anterior shoulder, smoothly back up for posterior shoulder
+  const yShift = antProg * 12 - postProg * 18 + force * 3.5
 
   function handleTraction(dt: number, f: number) {
     setForce(f)
@@ -392,45 +557,84 @@ export function ShouldersScene({ done, onAct, onWarn }: { done: Done; onAct: Act
         <div className="mw-canvas-wrap">
           <svg viewBox="0 0 240 180" role="img" aria-label="Shoulder delivery simulation: external rotation, parietal grip, downward then upward gentle traction.">
             <AtlasDefs p="mws" />
-            <PerineumBackdrop p="mws" open={0.8} />
-            {antProg > 0.25 && <ellipse cx="120" cy={72 + yShift * 0.5} rx="22" ry="12" fill="url(#mws-skin)" stroke={SKIN_EDGE} strokeWidth="1" opacity={antProg} />}
-            {postProg > 0.25 && <ellipse cx="120" cy={112 + yShift * 0.5} rx="22" ry="12" fill="url(#mws-skin)" stroke={SKIN_EDGE} strokeWidth="1" opacity={postProg} />}
+            <PerineumBackdrop p="mws" open={0.82} />
+
+            {/* Continuous newborn neck & emerging anterior / posterior shoulders connected cleanly to the neck */}
+            <g>
+              {/* Newborn neck anchored inside the introitus */}
+              <path
+                d={`M105 ${76 + yShift * 0.35} C112 ${70 + yShift * 0.35} 128 ${70 + yShift * 0.35} 135 ${76 + yShift * 0.35}
+                   L137 ${98 + yShift * 0.35} C128 ${104 + yShift * 0.35} 112 ${104 + yShift * 0.35} 103 ${98 + yShift * 0.35} Z`}
+                fill="url(#mws-baby-body)"
+                stroke={BABY_EDGE}
+                strokeWidth="0.9"
+              />
+              {/* Anterior shoulder emerging organically from beneath the pubic arch */}
+              {antProg > 0.08 && (
+                <path
+                  d={`M${104 - antProg * 6} ${76 + yShift * 0.45}
+                     C${106} ${64 - antProg * 7 + yShift * 0.45} ${134} ${64 - antProg * 7 + yShift * 0.45} ${136 + antProg * 6} ${76 + yShift * 0.45}
+                     C${134} ${83 + yShift * 0.45} ${106} ${83 + yShift * 0.45} ${104 - antProg * 6} ${76 + yShift * 0.45} Z`}
+                  fill="url(#mws-baby-skin)"
+                  stroke={BABY_EDGE}
+                  strokeWidth="1"
+                  opacity={Math.min(1, antProg * 1.2)}
+                />
+              )}
+              {/* Posterior shoulder sweeping smoothly over the perineum */}
+              {postProg > 0.08 && (
+                <path
+                  d={`M${104 - postProg * 6} ${98 + yShift * 0.45}
+                     C${106} ${108 + postProg * 8 + yShift * 0.45} ${134} ${108 + postProg * 8 + yShift * 0.45} ${136 + postProg * 6} ${98 + yShift * 0.45}
+                     C${134} ${91 + yShift * 0.45} ${106} ${91 + yShift * 0.45} ${104 - postProg * 6} ${98 + yShift * 0.45} Z`}
+                  fill="url(#mws-baby-skin)"
+                  stroke={BABY_EDGE}
+                  strokeWidth="1"
+                  opacity={Math.min(1, postProg * 1.2)}
+                />
+              )}
+            </g>
+
+            {/* Delivered head turning smoothly (external rotation 0 -> 90°, facing mother's right thigh) */}
             <g
-              transform={`translate(120 ${90 + yShift}) rotate(${angle})`}
+              transform={`translate(120 ${88 + yShift}) rotate(${angle})`}
               onClick={() => {
                 if (!turned) onAct('shoulders-off')
                 else if (!handsOn) onAct('shoulders-sides')
               }}
               style={{ cursor: !handsOn ? 'pointer' : 'default' }}
+              filter="url(#mws-shadow)"
             >
-              <BabyHeadArt p="mws" face={1} r={28} />
+              <NewbornHeadArt p="mws" face={1} r={26} />
               {turned && !handsOn && (
                 <>
-                  <circle cx="0" cy="-34" r="9" fill="rgba(180,83,9,0.22)" stroke="#b45309" strokeWidth="1.5" strokeDasharray="3 2" />
-                  <circle cx="0" cy="34" r="9" fill="rgba(180,83,9,0.22)" stroke="#b45309" strokeWidth="1.5" strokeDasharray="3 2" />
+                  <circle cx="0" cy="-31" r="8.5" fill="rgba(180,83,9,0.2)" stroke="#b45309" strokeWidth="1.5" strokeDasharray="3 2" />
+                  <circle cx="0" cy="31" r="8.5" fill="rgba(180,83,9,0.2)" stroke="#b45309" strokeWidth="1.5" strokeDasharray="3 2" />
                 </>
               )}
             </g>
+
+            {/* Parietal grip hands gently framing the upper and lower sides of the rotated head */}
             {handsOn && (
               <>
-                <GloveHand p="mws" x={120} y={48 + yShift} angle={180} scale={0.88} press={Math.abs(force) > 0.15} />
-                <GloveHand p="mws" x={120} y={132 + yShift} angle={0} scale={0.88} press={Math.abs(force) > 0.15} />
+                <GloveHand p="mws" x={122} y={44 + yShift} angle={180} scale={0.82} press={Math.abs(force) > 0.15} />
+                <GloveHand p="mws" x={122} y={134 + yShift} angle={0} scale={0.82} press={Math.abs(force) > 0.15} mirror />
               </>
             )}
+
+            {!turned && <CalloutPill x={120} y={18} w={146} text="1. TAP HEAD · HANDS OFF" tone="amber" />}
+            {turned && !handsOn && <CalloutPill x={120} y={18} w={156} text="2. TAP SIDES · PARIETAL GRIP" tone="amber" />}
+
             {handsOn && !antDone && (
               <g pointerEvents="none">
-                <path d="M192 74 L192 106 M186 99 L192 107 L198 99" stroke="#1d6b45" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-                <text x="192" y="68" textAnchor="middle" fontSize="6.2" fontWeight="700" fill="#fffcf8">
-                  DOWN
-                </text>
+                <path d="M204 72 L204 106 M198 99 L204 107 L210 99" stroke="#7dffb2" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                <CalloutPill x={204} y={60} w={42} text="DOWN" tone="green" />
               </g>
             )}
             {antDone && !postDone && (
               <g pointerEvents="none">
-                <path d="M192 106 L192 74 M186 81 L192 73 L198 81" stroke="#1d6b45" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-                <text x="192" y="118" textAnchor="middle" fontSize="6.2" fontWeight="700" fill="#fffcf8">
-                  UP
-                </text>
+                <path d="M204 106 L204 72 M198 79 L204 71 L210 79" stroke="#7dffb2" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                <CalloutPill x={204} y={118} w={34} text="UP" tone="green" />
               </g>
             )}
           </svg>
@@ -455,8 +659,13 @@ export function ShouldersScene({ done, onAct, onWarn }: { done: Done; onAct: Act
   )
 }
 
-/* ================================================================ Station 4: Trunk & Lower Part Delivery (Anatomical Lateral Obstetric View) */
+/* ================================================================ Station 4: Trunk & Lower Part Delivery */
 
+/**
+ * Anatomically accurate 3/4 oblique-lateral medical-atlas illustration of trunk & lower-body delivery
+ * along the Curve of Carus (head & shoulders already delivered on the left; curved newborn trunk, hips,
+ * and flexed legs gliding smoothly head-first out of the mother's vulvar introitus on the right).
+ */
 export function TrunkScene({ done, onAct }: { done: Done; onAct: Act }) {
   const neckOn = Boolean(done['trunk-neck'])
   const bodyOn = Boolean(done['trunk-body'])
@@ -477,137 +686,229 @@ export function TrunkScene({ done, onAct }: { done: Done; onAct: Act }) {
   return (
     <div className="mw-stage">
       <div className="mw-canvas-wrap">
-        <svg viewBox="0 0 240 180" role="img" aria-label="Lateral clinical delivery view: head and shoulders delivered first toward the right, trunk and flexed legs emerging from the draped birth canal on the left.">
+        <svg viewBox="0 0 240 180" role="img" aria-label="Trunk and lower body delivery: head and shoulders delivered on the left while the curved trunk and flexed legs glide out of the birth canal on the right.">
           <AtlasDefs p="mwt" />
+          <defs>
+            {/* Clip emerging feet smoothly at the vulvar opening plane */}
+            <clipPath id="mwt-canal-exit">
+              <path d="M0 0 L184 0 C188 55 186 125 180 180 L0 180 Z" />
+            </clipPath>
+          </defs>
+
           <g filter="url(#mwt-grain)">
-            {/* Warm delivery room & sterile sheet background */}
-            <rect width="240" height="180" fill="url(#mwt-linen)" />
-            {/* Delivery bed mattress & sterile under-sheet */}
-            <path d="M0 132 L240 132 L240 180 L0 180 Z" fill="#dce5ea" />
-            <path d="M0 132 L240 132 L240 144 L0 144 Z" fill="url(#mwt-drape)" opacity="0.88" />
-            <line x1="0" y1="132" x2="240" y2="132" stroke="#365d68" strokeWidth="1.2" />
+            {/* Sterile surgical teal delivery field */}
+            <rect width="240" height="180" fill="url(#mwt-drape)" />
+            <path d="M0 0 Q55 60 36 180 L0 180 Z" fill="url(#mwt-drape-fold)" />
+            {/* Clean warm absorbent sterile receiving pad beneath emerging baby */}
+            <path d="M0 128 Q105 122 198 134 L192 180 L0 180 Z" fill="#efeae0" stroke="#c8c0b0" strokeWidth="1" />
+            <path d="M8 142 Q96 138 184 146" stroke="#ded6c6" strokeWidth="1.2" fill="none" />
 
-            {/* Maternal draped pelvis & flexed thigh on the LEFT (lateral obstetric view) */}
-            {/* Maternal lower back / buttock resting on bed */}
-            <path d="M0 78 C24 76 48 84 62 104 C70 118 66 134 52 142 L0 142 Z" fill="url(#mwt-skin)" stroke={SKIN_EDGE} strokeWidth="1" />
-            {/* Draped upper flexed thigh & abdomen sloping up to top-left */}
-            <path d="M0 0 L86 0 C80 32 72 60 60 80 C46 78 24 76 0 78 Z" fill="url(#mwt-drape)" stroke="#365d68" strokeWidth="1.2" />
-            <path d="M18 4 Q48 36 46 76" stroke="#9ec9d4" strokeWidth="2.5" strokeOpacity="0.28" fill="none" />
-            {/* Sterile under-buttock drape fold */}
-            <path d="M0 128 L72 128 L66 154 L0 154 Z" fill="url(#mwt-drape)" stroke="#365d68" strokeWidth="1" />
+            {/* Mother's draped pelvis & perineum in 3/4 oblique view on the right */}
+            <path
+              d="M174 34 C198 30 226 36 242 46 L242 152 C222 158 192 156 176 144 C162 126 160 66 174 34 Z"
+              fill="url(#mwt-skin)"
+              stroke="#a87051"
+              strokeWidth="1"
+            />
+            {/* Upper draped flexed thigh & abdominal surgical drape */}
+            <path d="M148 -2 L242 -2 L242 58 C216 58 190 54 166 44 C156 32 152 14 148 -2 Z" fill="url(#mwt-drape)" stroke="#365d68" strokeWidth="1.2" />
+            <path d="M168 38 C192 48 216 52 238 51" stroke="#98c9d6" strokeWidth="1.4" strokeOpacity="0.45" fill="none" />
+            {/* Lower draped buttock / thigh */}
+            <path d="M172 134 C196 142 220 144 242 140 L242 182 L162 182 Z" fill="url(#mwt-drape)" stroke="#365d68" strokeWidth="1.2" />
 
-            {/* Stretched vaginal introitus on the left-center (facing rightward along the Curve of Carus) */}
-            <ellipse cx="62" cy="100" rx="11" ry="24" fill="url(#mwt-mucosa)" stroke="#8c303e" strokeWidth="1.3" />
-
-            {/* NEWBORN EMERGING HEAD-FIRST FROM LEFT INTROITUS TOWARD RIGHT (along Curve of Carus) */}
-            <g filter="url(#mwt-shadow)">
-              {/* Umbilical cord trailing back into introitus */}
-              <path d="M58 106 Q72 118 94 114" stroke="url(#mwt-cord-h)" strokeWidth="4.2" fill="none" strokeLinecap="round" />
-
-              {/* Continuous anatomical newborn silhouette: hips/buttocks emerging from introitus -> curved back & shoulder -> neck */}
-              <path
-                d="M56 96 C64 86 78 82 96 78 C118 73 140 72 154 75 C160 76 164 78 168 77 L170 96 C164 98 158 100 152 104 C138 114 114 118 92 115 C78 113 64 112 56 106 Z"
-                fill="url(#mwt-skin)"
-                stroke={SKIN_EDGE}
-                strokeWidth="1.1"
-              />
-              {/* Subtle warm shading along back/spine & soft neck crease */}
-              <path d="M84 86 Q116 76 148 79" stroke="#f7dec8" strokeWidth="2.4" strokeLinecap="round" fill="none" opacity="0.55" />
-              <path d="M156 80 Q158 88 154 96" stroke="#b87c5a" strokeWidth="0.9" fill="none" opacity="0.45" />
-
-              {/* Flexed thigh & bent knee tucking out of the introitus (natural newborn flexion) */}
-              <path
-                d="M58 102 C68 98 82 102 86 112 C88 118 82 126 74 126 C66 126 58 118 58 108"
-                fill="url(#mwt-skin)"
-                stroke={SKIN_EDGE}
-                strokeWidth="1"
-                strokeLinecap="round"
-              />
-
-              {/* Newborn flexed upper arm & tiny fist resting naturally across chest */}
-              <path
-                d="M140 82 C148 88 148 101 138 106 C130 110 122 105 123 99 C125 94 132 95 136 92"
-                fill="url(#mwt-skin)"
-                stroke={SKIN_EDGE}
-                strokeWidth="1"
-                strokeLinecap="round"
-              />
-              <circle cx="125" cy="100" r="4.2" fill="url(#mwt-skin)" stroke={SKIN_EDGE} strokeWidth="0.9" />
-
-              {/* Newborn DELIVERED HEAD furthest out to the RIGHT (lateral profile, x=162..214) */}
-              <g transform="translate(186 82) rotate(-8)">
-                {/* Cranium & profile face */}
-                <ellipse cx="0" cy="0" rx="24" ry="21" fill="url(#mwt-skin)" stroke={SKIN_EDGE} strokeWidth="1.1" />
-                {/* Nose, closed eye, gentle cheeks & chin facing downward-right */}
-                <path d="M12 15 Q16 20 12 22 Q7 22 4 19" fill="url(#mwt-skin)" stroke={SKIN_EDGE} strokeWidth="0.9" />
-                <path d="M6 12 Q10 14 14 11" stroke="#5a3428" strokeWidth="1.1" fill="none" strokeLinecap="round" />
-                <path d="M1 18 Q5 20 8 18" stroke="#8a3a3a" strokeWidth="1" fill="none" strokeLinecap="round" />
-                {/* Wet dark newborn hair covering the upper/back occiput */}
-                <path
-                  d="M-23 3 C-26 -12 -12 -22 6 -21 C18 -20 25 -10 23 2 C15 -4 4 -6 -6 -2 C-14 1 -19 4 -23 3 Z"
-                  fill="url(#mwt-crown)"
-                />
-                {[-12, -4, 4, 12].map((hx) => (
-                  <path key={hx} d={`M${hx - 4} -18 Q${hx + 2} -10 ${hx + 4} -4`} stroke="#5a4538" strokeWidth="0.85" fill="none" opacity="0.6" />
-                ))}
-                <ellipse cx="-5" cy="-12" rx="7" ry="4" fill="#ffffff" opacity="0.16" transform="rotate(-14 -5 -12)" />
-                {/* Ear */}
-                <ellipse cx="-2" cy="4" rx="3.4" ry="4.8" fill="#dfb094" stroke={SKIN_EDGE} strokeWidth="0.8" />
-              </g>
-            </g>
-
-            {/* Anterior maternal drape rim overlapping introitus edge naturally */}
-            <path d="M58 76 C64 82 64 90 62 96" fill="none" stroke="#8c303e" strokeWidth="1.6" opacity="0.7" />
-
-            {/* TARGET 1: Support Neck & Shoulder (underneath neck/shoulder at right-center) */}
-            <g onClick={() => onAct('trunk-neck')} style={{ cursor: neckOn ? 'default' : 'pointer' }}>
-              <ellipse
-                cx="158"
-                cy="94"
-                rx="24"
-                ry="20"
-                fill={neckOn ? 'rgba(29,107,69,0.12)' : 'rgba(180,83,9,0.16)'}
-                stroke={neckOn ? '#1d6b45' : '#b45309'}
-                strokeWidth="1.8"
-                strokeDasharray={neckOn ? undefined : '4 3'}
-              />
-              {!neckOn && (
-                <g pointerEvents="none">
-                  <rect x="108" y="18" width="122" height="16" rx="8" fill="rgba(124,45,18,0.9)" />
-                  <text x="169" y="28.5" textAnchor="middle" fontSize="5" fontWeight="700" fill="#fffcf8">
-                    1. NECK &amp; SHOULDER
-                  </text>
-                  <line x1="164" y1="34" x2="160" y2="72" stroke="#b45309" strokeWidth="1.2" strokeDasharray="2.5 2" />
-                </g>
-              )}
-            </g>
-
-            {/* TARGET 2: Cradle Trunk & Legs (along emerging trunk/hips at left-center) */}
-            <g onClick={() => onAct('trunk-body')} style={{ cursor: bodyOn ? 'default' : 'pointer' }}>
-              <ellipse
-                cx="102"
-                cy="102"
-                rx="30"
-                ry="22"
-                fill={bodyOn ? 'rgba(29,107,69,0.12)' : neckOn ? 'rgba(180,83,9,0.18)' : 'rgba(255,255,255,0.12)'}
-                stroke={bodyOn ? '#1d6b45' : neckOn ? '#b45309' : '#78716c'}
-                strokeWidth="1.8"
-                strokeDasharray={bodyOn ? undefined : '4 3'}
-              />
-              {!bodyOn && (
-                <g pointerEvents="none">
-                  <rect x="46" y="148" width="112" height="16" rx="8" fill={neckOn ? 'rgba(124,45,18,0.9)' : 'rgba(68,64,60,0.85)'} />
-                  <text x="102" y="158.5" textAnchor="middle" fontSize="5" fontWeight="700" fill="#fffcf8">
-                    2. TRUNK &amp; LEGS
-                  </text>
-                  <line x1="102" y1="148" x2="102" y2="124" stroke={neckOn ? '#b45309' : '#78716c'} strokeWidth="1.2" strokeDasharray="2.5 2" />
-                </g>
-              )}
-            </g>
-
-            {/* Supporting gloved hand sliding smoothly underneath neck & shoulder */}
-            {neckOn && <GloveHand p="mwt" x={162} y={118} angle={-18} scale={0.86} />}
+            {/* Stretched vulvar introitus in 3/4 oblique profile hugging the emerging legs */}
+            <path
+              d="M179 68 C168 74 164 88 166 102 C168 116 175 126 185 128 C196 124 200 109 198 94 C196 79 189 68 179 68 Z"
+              fill="url(#mwt-canal)"
+              stroke="#8c303e"
+              strokeWidth="1.3"
+            />
+            {/* Stretched pale perineal curve inferiorly */}
+            <path d="M169 121 Q181 135 195 127 Q185 139 169 131 Z" fill="url(#mwt-perineum-bulge)" opacity="0.88" />
           </g>
+
+          {/* EMERGING NEWBORN — HEAD-FIRST (left) to FLEXED LEGS GLIDING OUT OF BIRTH CANAL (right) */}
+          <g clipPath="url(#mwt-canal-exit)" filter="url(#mwt-shadow)">
+            {/* Pearly spiraled umbilical cord trailing smoothly from umbilicus into birth canal */}
+            <path d="M124 114 C136 126 156 126 176 112" stroke="url(#mwt-cord-h)" strokeWidth="5.2" strokeLinecap="round" fill="none" />
+            <path d="M126 115 C138 125 154 124 174 112" stroke="#8d465b" strokeWidth="1.2" strokeOpacity="0.45" fill="none" />
+
+            {/* Far/background flexed newborn leg emerging from upper introitus */}
+            <path
+              d="M142 84 C154 78 168 82 180 90 C186 94 184 103 174 102 C164 100 154 96 144 96 Z"
+              fill="#d5997d"
+              stroke={BABY_EDGE}
+              strokeWidth="0.9"
+            />
+
+            {/* Continuous anatomically proportioned curved newborn torso (neck -> arched back -> hips -> rounded chest & belly) */}
+            <path
+              d="M72 78
+                 C84 68 106 66 128 71
+                 C144 74 156 80 162 90
+                 C166 98 164 110 154 116
+                 C144 122 128 122 112 117
+                 C96 113 84 110 74 102
+                 C68 96 66 84 72 78 Z"
+              fill="url(#mwt-baby-body)"
+              stroke={BABY_EDGE}
+              strokeWidth="1.05"
+            />
+            {/* Soft anatomical dorsal contour & subtle waist/rib shading */}
+            <path d="M88 73 Q116 69 144 79" stroke="#fae4d2" strokeWidth="2.4" strokeLinecap="round" fill="none" opacity="0.55" />
+            <path d="M114 96 Q128 102 138 96" stroke="#c08064" strokeWidth="0.8" fill="none" opacity="0.45" />
+            {/* Tiny umbilical base */}
+            <circle cx="123" cy="113" r="2.6" fill="#c7886d" opacity="0.65" />
+
+            {/* Foreground flexed newborn thigh, knee, calf & foot sliding smoothly out of the introitus */}
+            <path
+              d="M142 94
+                 C154 92 166 98 168 108
+                 C170 116 164 123 156 122
+                 C146 120 138 112 136 102
+                 C135 97 138 94 142 94 Z"
+              fill="url(#mwt-baby-skin)"
+              stroke={BABY_EDGE}
+              strokeWidth="1"
+            />
+            {/* Lower leg & tiny newborn foot extending smoothly from knee into introitus */}
+            <path
+              d="M158 118
+                 C166 116 176 111 184 104
+                 C188 100 186 92 178 94
+                 C170 97 162 104 154 109 Z"
+              fill="url(#mwt-baby-skin)"
+              stroke={BABY_EDGE}
+              strokeWidth="0.95"
+            />
+            {/* Soft newborn thigh/hip crease */}
+            <path d="M142 104 Q150 110 156 107" stroke={BABY_EDGE} strokeWidth="0.75" strokeLinecap="round" fill="none" opacity="0.55" />
+
+            {/* Naturally flexed plump newborn arm resting softly against the chest */}
+            <path
+              d="M84 78
+                 C94 76 103 83 103 93
+                 C103 102 97 110 89 110
+                 C83 110 78 107 76 103
+                 C75 99 79 95 85 95
+                 L90 95
+                 C89 90 86 86 82 84"
+              fill="url(#mwt-baby-skin)"
+              stroke={BABY_EDGE}
+              strokeWidth="0.95"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {/* Subtle inner elbow fold */}
+            <path d="M89 95 Q92 98 90 102" stroke={BABY_EDGE} strokeWidth="0.7" strokeLinecap="round" fill="none" opacity="0.6" />
+            {/* Tiny curled newborn fist resting against chest */}
+            <ellipse cx="78" cy="102" rx="4.6" ry="4" fill="url(#mwt-baby-skin)" stroke={BABY_EDGE} strokeWidth="0.85" />
+            <path d="M75.5 101 h3.2 M75.5 103 h3" stroke={BABY_EDGE} strokeWidth="0.6" opacity="0.65" />
+
+            {/* DELIVERED NEWBORN HEAD (3/4 profile facing gently forward/down along the Curve of Carus) */}
+            <g transform="translate(52 84) rotate(-14)">
+              {/* Soft rounded cranium, cheek & chin */}
+              <path
+                d="M2 -22
+                   C16 -22 25 -12 24 2
+                   C23 14 15 21 3 21
+                   C-7 21 -15 17 -19 10
+                   C-21 6 -23 2 -21 -2
+                   C-22 -7 -20 -13 -14 -18
+                   C-9 -21 -4 -22 2 -22 Z"
+                fill="url(#mwt-baby-skin)"
+                stroke={BABY_EDGE}
+                strokeWidth="1.05"
+              />
+              {/* Feathered natural wet dark newborn hair over crown and occiput */}
+              <path
+                d="M-15 -16
+                   C-9 -22 -1 -23 8 -22
+                   C19 -20 26 -10 25 3
+                   C24 10 21 15 16 18
+                   C14 12 14 5 11 -1
+                   C8 -7 2 -11 -6 -11
+                   C-11 -11 -14 -13 -15 -16 Z"
+                fill="url(#mwt-crown)"
+              />
+              {/* Soft wet hair wisps & subtle sheen */}
+              <path d="M-4 -19 Q8 -14 16 -4 M2 -20 Q13 -12 20 1 M10 -16 Q18 -8 21 7" stroke="#5a4437" strokeWidth="0.85" strokeLinecap="round" fill="none" opacity="0.6" />
+              <ellipse cx="6" cy="-12" rx="6.5" ry="3.2" fill="#ffffff" opacity="0.15" transform="rotate(24 6 -12)" />
+
+              {/* Rosy plump newborn cheek */}
+              <circle cx="-6" cy="5" r="6.5" fill="url(#mwt-baby-cheek)" />
+              {/* Gentle brow & peacefully closed curved eyelid */}
+              <path d="M-15 -5 Q-11 -7.5 -7 -5.5" stroke="#6e4a38" strokeWidth="0.8" strokeLinecap="round" fill="none" opacity="0.72" />
+              <path d="M-15 -1 Q-11 1.6 -7 -0.6" stroke="#4d2c22" strokeWidth="1" strokeLinecap="round" fill="none" />
+              {/* Soft newborn profile nose */}
+              <path d="M-20.5 0 C-23 2 -22.5 5 -19.5 5.5" stroke={BABY_EDGE} strokeWidth="0.9" strokeLinecap="round" fill="none" />
+              {/* Relaxed tiny newborn lips */}
+              <path d="M-18 10 Q-14.5 11.8 -11.5 10.2" stroke="#9c4844" strokeWidth="0.95" strokeLinecap="round" fill="none" />
+              {/* Delicate newborn ear */}
+              <ellipse cx="8" cy="4" rx="3.2" ry="4.8" fill="#e6b295" stroke={BABY_EDGE} strokeWidth="0.75" />
+              <path d="M7.8 2 q1.4 2 0 4" stroke={BABY_EDGE} strokeWidth="0.6" fill="none" opacity="0.65" />
+            </g>
+          </g>
+
+          {/* Anterior/foreground lip of stretched vulvar rim overlapping emerging feet for true 3D depth */}
+          <path
+            d="M179 68 C191 72 197 84 197 98 C197 114 191 124 184 128"
+            fill="none"
+            stroke="#9c3846"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <path
+            d="M182 66 C196 72 203 86 203 100 C203 114 197 126 187 131"
+            fill="none"
+            stroke="#a86f50"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            opacity="0.75"
+          />
+
+          {/* Interactive Target 1: Support neck & shoulder */}
+          <g onClick={() => onAct('trunk-neck')} style={{ cursor: neckOn ? 'default' : 'pointer' }} role="button" aria-label="Support the neck and shoulder with one hand">
+            <ellipse
+              cx="80"
+              cy="92"
+              rx="24"
+              ry="24"
+              fill={neckOn ? 'rgba(29,107,69,0.08)' : 'rgba(180,83,9,0.14)'}
+              stroke={neckOn ? '#1d6b45' : '#b45309'}
+              strokeWidth={neckOn ? 1.5 : 1.8}
+              strokeDasharray={neckOn ? undefined : '4 3'}
+            />
+            {!neckOn && (
+              <>
+                <line x1="80" y1="30" x2="80" y2="66" stroke="#fcd34d" strokeWidth="1.1" strokeDasharray="2.5 2" pointerEvents="none" />
+                <CalloutPill x={100} y={22} w={156} text="1. SUPPORT NECK & SHOULDER" tone="amber" />
+              </>
+            )}
+          </g>
+
+          {/* Interactive Target 2: Cradle trunk & legs */}
+          <g onClick={() => onAct('trunk-body')} style={{ cursor: bodyOn ? 'default' : 'pointer' }} role="button" aria-label="Cradle the trunk and legs with the other hand">
+            <ellipse
+              cx="140"
+              cy="98"
+              rx="32"
+              ry="26"
+              fill={bodyOn ? 'rgba(29,107,69,0.1)' : neckOn ? 'rgba(180,83,9,0.16)' : 'rgba(255,255,255,0.08)'}
+              stroke={bodyOn ? '#1d6b45' : neckOn ? '#b45309' : '#64748b'}
+              strokeWidth={neckOn && !bodyOn ? 1.8 : 1.4}
+              strokeDasharray={bodyOn ? undefined : '4 3'}
+            />
+            {!bodyOn && (
+              <>
+                <line x1="140" y1="126" x2="140" y2="148" stroke={neckOn ? '#fcd34d' : '#cbd5e1'} strokeWidth="1.1" strokeDasharray="2.5 2" pointerEvents="none" />
+                <CalloutPill x={136} y={156} w={144} text="2. CRADLE TRUNK & LEGS" tone={neckOn ? 'amber' : 'slate'} />
+              </>
+            )}
+          </g>
+
+          {/* Gloved supporting hand cradling underneath the baby's neck and shoulder once Step 1 is done */}
+          {neckOn && <GloveHand p="mwt" x={72} y={125} angle={14} scale={0.86} />}
         </svg>
         <div className="mw-hud-bar">
           <span>TRUNK &amp; LEGS</span>
@@ -913,68 +1214,102 @@ export function CctScene({ done, onAct, onWarn }: { done: Done; onAct: Act; onWa
         <div className="mw-canvas-wrap">
           <svg viewBox="0 0 240 180" role="img" aria-label="Controlled cord traction: counter-pressure on lower abdomen, hold cord, gentle pull, twist placenta out.">
             <AtlasDefs p="mwcct" />
+            <defs>
+              {/* Clip emerging placenta cleanly at the upper vulvar margin */}
+              <clipPath id="mwcct-vulva-exit">
+                <path d="M70 96 Q120 88 170 96 L180 180 L60 180 Z" />
+              </clipPath>
+            </defs>
             <g filter="url(#mwcct-grain)">
               <rect width="240" height="180" fill="url(#mwcct-drape)" />
               <path d="M0 0 Q42 50 32 180 L0 180 Z" fill="url(#mwcct-drape-fold)" />
               <path d="M240 0 Q198 50 208 180 L240 180 Z" fill="url(#mwcct-drape-fold)" />
-              {/* Continuous anatomical lower abdomen -> mons pubis -> vulva framed by sterile leg drapes */}
-              <path d="M50 0 C54 40 52 94 64 146 C86 164 154 164 176 146 C188 94 186 40 190 0 Z" fill="url(#mwcct-skin)" stroke={SKIN_EDGE} strokeWidth="1" />
-              {/* Sterile leg drapes framing thighs left and right */}
-              <path d="M-2 -2 L62 -2 C54 46 50 96 46 182 L-2 182 Z" fill="url(#mwcct-drape)" stroke="#365d68" strokeWidth="1.2" />
-              <path d="M242 -2 L178 -2 C186 46 190 96 194 182 L242 182 Z" fill="url(#mwcct-drape)" stroke="#365d68" strokeWidth="1.2" />
-              {/* Umbilicus & suprapubic uterine fundus contour */}
-              <ellipse cx="120" cy="14" rx="4" ry="2.5" fill="#ad7556" opacity="0.65" />
-              <ellipse cx="120" cy="40" rx="28" ry="18" fill="#c7646d" opacity="0.22" stroke="#99424d" strokeWidth="0.9" strokeDasharray="3 2" />
-              {/* Pubic symphysis arch landmark */}
-              <path d="M92 68 Q120 62 148 68" stroke="#8a5238" strokeWidth="1.1" strokeDasharray="3 2" fill="none" opacity="0.55" />
-              {/* Draped vulva / introitus */}
-              <path d="M120 82 C98 90 90 104 94 120 C98 132 108 138 120 140 C132 138 142 132 146 120 C150 104 142 90 120 82 Z" fill="#d99a7e" opacity="0.45" />
-              <ellipse cx="120" cy="110" rx="21" ry="19" fill="url(#mwcct-mucosa)" stroke="#8c303e" strokeWidth="1.2" />
+
+              {/* Continuous maternal lower torso / suprapubic abdomen & perineal field */}
+              <path
+                d="M50 -2 L190 -2 C196 42 194 108 178 152 C160 166 80 166 62 152 C46 108 44 42 50 -2 Z"
+                fill="url(#mwcct-skin)"
+                stroke={SKIN_EDGE}
+                strokeWidth="0.9"
+              />
+              {/* Subtle umbilicus dimple & contracted uterine fundus above pubis */}
+              <ellipse cx="120" cy="11" rx="3.2" ry="2.2" fill="#a87051" opacity="0.65" />
+              <ellipse cx="120" cy="36" rx="28" ry="18" fill="#c7646d" opacity="0.22" stroke="#9e3b46" strokeWidth="0.8" strokeDasharray="3 2.5" strokeOpacity="0.45" />
+
+              {/* Sterile leg drapes smoothly covering flexed thighs on left & right */}
+              <path d="M-4 -2 L68 -2 C58 46 56 102 68 156 L54 182 L-4 182 Z" fill="url(#mwcct-drape)" stroke="#365d68" strokeWidth="1.2" />
+              <path d="M244 -2 L172 -2 C182 46 184 102 172 156 L186 182 L244 182 Z" fill="url(#mwcct-drape)" stroke="#365d68" strokeWidth="1.2" />
+
+              {/* Clean folded sterile drape across the pubic margin separating abdomen & perineum */}
+              <path d="M52 63 Q120 71 188 63 L188 76 Q120 84 52 76 Z" fill="url(#mwcct-drape)" stroke="#365d68" strokeWidth="1.1" />
+              <path d="M58 67 Q120 74 182 67" stroke="#98c9d6" strokeWidth="1" strokeOpacity="0.45" fill="none" />
+
+              {/* Under-buttock sterile drape & clean receiving pad at bottom */}
+              <path d="M50 150 Q120 158 190 150 L200 182 L40 182 Z" fill="url(#mwcct-drape)" stroke="#365d68" strokeWidth="1.2" />
+              <path d="M72 157 Q120 164 168 157 L174 180 L66 180 Z" fill="#edf2f0" stroke="#bcc7c2" strokeWidth="0.9" />
+
+              {/* Anatomical labia contours & vulvar introitus with birth canal depth */}
+              <path d="M120 82 C98 88 92 104 96 122 C100 132 108 138 116 140" fill="none" stroke="#a86f50" strokeWidth="1.1" strokeLinecap="round" opacity="0.65" />
+              <path d="M120 82 C142 88 148 104 144 122 C140 132 132 138 124 140" fill="none" stroke="#a86f50" strokeWidth="1.1" strokeLinecap="round" opacity="0.65" />
+              <ellipse cx="120" cy="110" rx="20" ry="20" fill="url(#mwcct-canal)" stroke="#8c303e" strokeWidth="1.3" />
 
               {/* Target 1: Suprapubic counter-pressure */}
-              <g onClick={() => onAct('cct-guard')} style={{ cursor: guarded ? 'default' : 'pointer' }}>
-                <ellipse cx="120" cy="42" rx="36" ry="16" fill={guarded ? 'rgba(29,107,69,0.12)' : 'rgba(180,83,9,0.18)'} stroke={guarded ? '#1d6b45' : '#b45309'} strokeWidth="1.8" strokeDasharray={guarded ? undefined : '4 3'} />
-                {!guarded && (
-                  <text x="120" y="45" textAnchor="middle" fontSize="5.4" fontWeight="700" fill="#7c2d12">
-                    1. COUNTER-PRESSURE
-                  </text>
-                )}
+              <g onClick={() => onAct('cct-guard')} style={{ cursor: guarded ? 'default' : 'pointer' }} role="button" aria-label="Apply suprapubic counter-pressure to guard uterus">
+                <ellipse cx="120" cy="40" rx="34" ry="15" fill={guarded ? 'rgba(29,107,69,0.1)' : 'rgba(180,83,9,0.16)'} stroke={guarded ? '#1d6b45' : '#b45309'} strokeWidth="1.6" strokeDasharray={guarded ? undefined : '4 3'} />
+                {!guarded && <CalloutPill x={120} y={40} w={108} text="1. COUNTER-PRESSURE" tone="amber" />}
               </g>
               {guarded && (
                 <g>
-                  <GloveHand p="mwcct" x={120} y={48} angle={0} scale={0.82} press={force > 0.15} />
-                  <path d="M120 22 L120 12 M116 16 L120 11 L124 16" stroke="#1d6b45" strokeWidth="1.8" fill="none" />
+                  <GloveHand p="mwcct" x={120} y={46} angle={0} scale={0.78} press={force > 0.15} />
+                  <path d="M120 20 L120 10 M116 14 L120 9.5 L124 14" stroke="#145c3a" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" fill="none" />
                 </g>
               )}
 
-              {/* Pearly spiraled umbilical cord */}
-              <path d={`M120 108 Q${122 + force * 3} ${130 + descent * 12} 120 ${154 + descent * 14}`} stroke="url(#mwcct-cord)" strokeWidth="6.5" strokeLinecap="round" fill="none" />
-              <path d={`M119 110 Q${124 + force * 2} ${132 + descent * 10} 118 ${152 + descent * 12}`} stroke="#854e63" strokeWidth="1.3" strokeOpacity="0.48" fill="none" />
+              {/* Pearly spiraled umbilical cord & ivory clamp near the introitus */}
+              <g>
+                <path d={`M120 104 Q${122 + force * 3} ${128 + descent * 10} 120 ${156 + descent * 10}`} stroke="url(#mwcct-cord)" strokeWidth="6.2" strokeLinecap="round" fill="none" />
+                <path d={`M119 106 Q${124 + force * 2} ${130 + descent * 9} 118 ${154 + descent * 9}`} stroke="#854e63" strokeWidth="1.3" strokeOpacity="0.48" fill="none" />
+                {!pulled && (
+                  <g transform={`translate(120 ${132 + descent * 10})`}>
+                    <rect x="-9" y="-3.5" width="18" height="7" rx="2" fill="#f5f0e2" stroke="#b5a584" strokeWidth="1" />
+                    <line x1="-5" y1="0" x2="5" y2="0" stroke="#c7b898" strokeWidth="0.9" />
+                  </g>
+                )}
+              </g>
 
-              {/* Emerging lobulated placenta */}
+              {/* Emerging lobulated placenta with smooth trailing membranes */}
               {descent > 0.15 && (
-                <g transform={`translate(120 ${108 + descent * 34}) rotate(${twistDeg})`} filter="url(#mwcct-shadow)">
-                  <circle r={12 + descent * 14} fill="url(#mwcct-placenta)" stroke="#521218" strokeWidth="1.4" />
-                  <circle cx="-5" cy="-4" r="5.5" fill="url(#mwcct-cotyledon)" opacity="0.72" />
-                  <circle cx="6" cy="3" r="6" fill="url(#mwcct-cotyledon)" opacity="0.68" />
-                  <circle cx="-3" cy="6" r="4.8" fill="url(#mwcct-cotyledon)" opacity="0.7" />
+                <g clipPath="url(#mwcct-vulva-exit)">
+                  {/* Smooth translucent membranous veil trailing organically from inside the canal */}
+                  <path
+                    d={`M113 100 C115 112 112 122 109 ${110 + descent * 24} L131 ${110 + descent * 24} C128 122 125 112 127 100 Z`}
+                    fill="#dfd0d2"
+                    fillOpacity="0.62"
+                    stroke="#bca3a6"
+                    strokeWidth="0.7"
+                  />
+                  <g transform={`translate(120 ${106 + descent * 34}) rotate(${twistDeg})`} filter="url(#mwcct-shadow)">
+                    <ellipse rx={13 + descent * 13} ry={11 + descent * 12} fill="url(#mwcct-placenta)" stroke="#521218" strokeWidth="1.3" />
+                    <circle cx="-6" cy="-4" r="5.2" fill="url(#mwcct-cotyledon)" opacity="0.74" />
+                    <circle cx="6.5" cy="2.5" r="5.8" fill="url(#mwcct-cotyledon)" opacity="0.7" />
+                    <circle cx="-3" cy="6.5" r="4.8" fill="url(#mwcct-cotyledon)" opacity="0.72" />
+                    <path d="M-9 -5 Q0 -11 9 -4" stroke="#f7dfe2" strokeWidth="1.2" strokeOpacity="0.35" fill="none" />
+                  </g>
                 </g>
               )}
 
               {/* Target 2: Hold cord near vaginal opening */}
-              <g onClick={() => onAct('cct-cord')} style={{ cursor: cordHeld ? 'default' : 'pointer' }}>
-                <rect x="96" y="120" width="48" height="28" rx="10" fill={cordHeld ? 'rgba(29,107,69,0.12)' : guarded ? 'rgba(180,83,9,0.18)' : 'rgba(255,255,255,0.12)'} stroke={cordHeld ? '#1d6b45' : guarded ? '#b45309' : '#78716c'} strokeWidth="1.6" strokeDasharray={cordHeld ? undefined : '4 3'} />
-                {!cordHeld && (
-                  <text x="120" y="136" textAnchor="middle" fontSize="5.4" fontWeight="700" fill={guarded ? '#7c2d12' : '#44403c'}>
-                    2. HOLD CORD
-                  </text>
-                )}
-              </g>
-              {cordHeld && !pulled && <GloveHand p="mwcct" x={150} y={138 + descent * 12} angle={-60} scale={0.8} press={force > 0.15} />}
+              {!pulled && (
+                <g onClick={() => onAct('cct-cord')} style={{ cursor: cordHeld ? 'default' : 'pointer' }} role="button" aria-label="Hold clamped cord near the vaginal opening">
+                  <rect x="96" y="120" width="48" height="28" rx="10" fill={cordHeld ? 'rgba(29,107,69,0.1)' : guarded ? 'rgba(180,83,9,0.16)' : 'rgba(255,255,255,0.1)'} stroke={cordHeld ? '#1d6b45' : guarded ? '#b45309' : '#64748b'} strokeWidth="1.5" strokeDasharray={cordHeld ? undefined : '4 3'} />
+                  {!cordHeld && <CalloutPill x={120} y={134} w={82} text="2. HOLD CORD" tone={guarded ? 'amber' : 'slate'} />}
+                </g>
+              )}
+              {cordHeld && !pulled && <GloveHand p="mwcct" x={152} y={136 + descent * 10} angle={-58} scale={0.78} press={force > 0.15} />}
               {pulled && (
                 <>
-                  <GloveHand p="mwcct" x={86} y={142} angle={55} scale={0.8} />
-                  <GloveHand p="mwcct" x={154} y={142} angle={-55} scale={0.8} />
+                  <GloveHand p="mwcct" x={84} y={142} angle={55} scale={0.78} mirror />
+                  <GloveHand p="mwcct" x={156} y={142} angle={-55} scale={0.78} />
                 </>
               )}
             </g>

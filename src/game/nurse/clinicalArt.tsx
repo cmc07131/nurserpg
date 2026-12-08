@@ -126,10 +126,40 @@ export function AtlasDefs({ p }: { p: string }) {
 
       {/* Gloved surgical hand */}
       <linearGradient id={`${p}-glove`} x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#faf4e4" />
-        <stop offset="65%" stopColor="#ebe0c5" />
-        <stop offset="100%" stopColor="#d4c5a3" />
+        <stop offset="0%" stopColor="#fbf6e8" />
+        <stop offset="58%" stopColor="#ede2c7" />
+        <stop offset="100%" stopColor="#d3c29e" />
       </linearGradient>
+
+      {/* Warm rosy newborn skin volumetric shading */}
+      <radialGradient id={`${p}-baby-skin`} cx="44%" cy="34%" r="68%">
+        <stop offset="0%" stopColor="#fae0cc" />
+        <stop offset="48%" stopColor="#efc0a4" />
+        <stop offset="84%" stopColor="#d99d80" />
+        <stop offset="100%" stopColor="#c28366" />
+      </radialGradient>
+
+      {/* Newborn linear body shading for curved trunk/limbs */}
+      <linearGradient id={`${p}-baby-body`} x1="35%" y1="5%" x2="55%" y2="98%">
+        <stop offset="0%" stopColor="#f9dcc6" />
+        <stop offset="48%" stopColor="#eebe9f" />
+        <stop offset="82%" stopColor="#d89c7f" />
+        <stop offset="100%" stopColor="#c08064" />
+      </linearGradient>
+
+      {/* Soft rosy newborn cheek blush */}
+      <radialGradient id={`${p}-baby-cheek`} cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stopColor="#e58c82" stopOpacity="0.48" />
+        <stop offset="100%" stopColor="#e58c82" stopOpacity="0" />
+      </radialGradient>
+
+      {/* Deep birth canal cavity */}
+      <radialGradient id={`${p}-canal`} cx="50%" cy="48%" r="56%">
+        <stop offset="0%" stopColor="#4f1621" />
+        <stop offset="55%" stopColor="#7a2432" />
+        <stop offset="86%" stopColor="#a8414f" />
+        <stop offset="100%" stopColor="#c96570" />
+      </radialGradient>
     </defs>
   )
 }
@@ -160,34 +190,33 @@ export function CrowningAtlas({
         <path d="M0 0 Q180 180 140 750 L0 750 Z" fill={`url(#${prefix}-drape-fold)`} />
         <path d="M1000 0 Q820 180 860 750 L1000 750 Z" fill={`url(#${prefix}-drape-fold)`} />
 
-        {/* Draped flexed thighs on left and right */}
-        <path d="M-20 40 C160 20 290 150 300 350 C306 500 245 645 140 760 L-20 760 Z" fill={`url(#${prefix}-thigh-l)`} stroke="#9c684a" strokeWidth="2.5" />
-        <path d="M1020 40 C840 20 710 150 700 350 C694 500 755 645 860 760 L1020 760 Z" fill={`url(#${prefix}-thigh-r)`} stroke="#9c684a" strokeWidth="2.5" />
-
-        {/* Sterile leg drapes folded cleanly over thighs */}
-        <path d="M-10 -10 L325 -10 C270 155 245 360 230 760 L-10 760 Z" fill={`url(#${prefix}-drape)`} stroke="#365d68" strokeWidth="3" />
-        <path d="M1010 -10 L675 -10 C730 155 755 360 770 760 L1010 760 Z" fill={`url(#${prefix}-drape)`} stroke="#365d68" strokeWidth="3" />
-        {/* Drape highlight creases */}
-        <path d="M85 10 Q145 270 120 740" stroke="#9ec9d4" strokeWidth="6" strokeOpacity="0.25" fill="none" />
-        <path d="M915 10 Q855 270 880 740" stroke="#9ec9d4" strokeWidth="6" strokeOpacity="0.25" fill="none" />
-        <path d="M210 10 Q195 310 185 740" stroke="#2c515c" strokeWidth="4" strokeOpacity="0.22" fill="none" />
-        <path d="M790 10 Q805 310 815 740" stroke="#2c515c" strokeWidth="4" strokeOpacity="0.22" fill="none" />
-
         {/* Central anatomical pelvic & perineal field */}
         <path
-          d="M280 95 C370 50 630 50 720 95 C770 210 775 430 705 565 C630 635 555 640 500 618 C445 640 370 635 295 565 C225 430 230 210 280 95 Z"
+          d="M210 75 C320 42 680 42 790 75 C825 220 820 440 760 585 C670 645 330 645 240 585 C180 440 175 220 210 75 Z"
           fill={`url(#${prefix}-skin)`}
           stroke="#a87051"
           strokeWidth="2.5"
         />
+        {/* Soft medial inguinal & gluteal shading for natural 3D pelvic contour */}
+        <path d="M275 115 C255 240 265 425 320 568" stroke="#b97f5e" strokeWidth="18" strokeOpacity="0.22" strokeLinecap="round" fill="none" />
+        <path d="M725 115 C745 240 735 425 680 568" stroke="#b97f5e" strokeWidth="18" strokeOpacity="0.22" strokeLinecap="round" fill="none" />
+
+        {/* Sterile leg drapes folded cleanly over flexed thighs along inguinal creases (no stray slivers) */}
+        <path d="M-10 -10 L300 -10 C258 155 248 360 285 605 L245 760 L-10 760 Z" fill={`url(#${prefix}-drape)`} stroke="#365d68" strokeWidth="3" />
+        <path d="M1010 -10 L700 -10 C742 155 752 360 715 605 L755 760 L1010 760 Z" fill={`url(#${prefix}-drape)`} stroke="#365d68" strokeWidth="3" />
+        {/* Drape highlight creases */}
+        <path d="M85 10 Q145 270 120 740" stroke="#9ec9d4" strokeWidth="6" strokeOpacity="0.25" fill="none" />
+        <path d="M915 10 Q855 270 880 740" stroke="#9ec9d4" strokeWidth="6" strokeOpacity="0.25" fill="none" />
+        <path d="M210 10 Q195 310 215 740" stroke="#2c515c" strokeWidth="4" strokeOpacity="0.22" fill="none" />
+        <path d="M790 10 Q805 310 785 740" stroke="#2c515c" strokeWidth="4" strokeOpacity="0.22" fill="none" />
 
         {/* Upper abdominal sterile surgical drape hem */}
-        <path d="M180 -10 L820 -10 L785 112 Q500 138 215 112 Z" fill={`url(#${prefix}-drape)`} stroke="#365d68" strokeWidth="3" />
-        <path d="M225 96 Q500 122 775 96" stroke="#8fc0cc" strokeWidth="3" strokeOpacity="0.45" fill="none" />
+        <path d="M160 -10 L840 -10 L805 110 Q500 138 195 110 Z" fill={`url(#${prefix}-drape)`} stroke="#365d68" strokeWidth="3" />
+        <path d="M210 96 Q500 122 790 96" stroke="#8fc0cc" strokeWidth="3" strokeOpacity="0.45" fill="none" />
 
         {/* Lower under-buttock sterile drape & clean absorbent sheet */}
-        <path d="M220 582 Q500 622 780 582 L820 760 L180 760 Z" fill={`url(#${prefix}-drape)`} stroke="#365d68" strokeWidth="3" />
-        <path d="M285 612 Q500 644 715 612 L735 750 L265 750 Z" fill="#edf2f0" stroke="#b9c6c1" strokeWidth="2" />
+        <path d="M195 578 Q500 622 805 578 L840 760 L160 760 Z" fill={`url(#${prefix}-drape)`} stroke="#365d68" strokeWidth="3" />
+        <path d="M275 610 Q500 644 725 610 L745 750 L255 750 Z" fill="#edf2f0" stroke="#b9c6c1" strokeWidth="2" />
 
         {/* Mons & outer labia majora contours (anatomical medical illustration) */}
         <path d="M500 126 C400 152 332 238 338 336 C344 414 398 466 472 478" fill="none" stroke="#b27858" strokeWidth="4" strokeLinecap="round" opacity="0.72" />
@@ -208,7 +237,7 @@ export function CrowningAtlas({
         {/* Distended vulvar introitus rim */}
         <ellipse cx="500" cy="305" rx="126" ry="148" fill={`url(#${prefix}-mucosa)`} stroke="#8f3240" strokeWidth="3.5" />
 
-        {/* CROWNING FETAL HEAD: wet dark hair, curved hair whorls, vernix highlight, subtle suture */}
+        {/* CROWNING FETAL HEAD: wet dark hair, curved hair whorls, vernix highlight */}
         <ellipse cx="500" cy="305" rx="112" ry="134" fill={`url(#${prefix}-crown)`} stroke="#4a2824" strokeWidth="2" />
         {/* Individual glistening wet dark hair strands */}
         {[-74, -52, -30, -10, 10, 30, 52, 74].map((dx, idx) => (
@@ -218,14 +247,12 @@ export function CrowningAtlas({
             stroke={idx % 2 === 0 ? '#5c4538' : '#3d2c23'}
             strokeWidth="2.4"
             fill="none"
-            opacity="0.62"
+            opacity="0.58"
           />
         ))}
-        {/* Subtle sagittal suture & posterior fontanelle landmark */}
-        <path d="M500 220 L500 345 M500 264 L468 232 M500 264 L532 232" stroke="#8a6c5a" strokeWidth="2.4" fill="none" opacity="0.38" />
         {/* Wet glistening crown specular reflection + tiny vernix streak */}
-        <ellipse cx="468" cy="252" rx="34" ry="22" fill="#ffffff" opacity="0.16" transform="rotate(-18 468 252)" />
-        <path d="M542 268 Q554 282 546 300" stroke="#f5eee0" strokeWidth="4.5" strokeLinecap="round" fill="none" opacity="0.5" />
+        <ellipse cx="468" cy="252" rx="34" ry="22" fill="#ffffff" opacity="0.14" transform="rotate(-18 468 252)" />
+        <path d="M542 268 Q554 282 546 300" stroke="#f5eee0" strokeWidth="4.5" strokeLinecap="round" fill="none" opacity="0.42" />
 
         {/* POUTING ANUS (centered cleanly at 500, 527) */}
         <g>
@@ -593,30 +620,31 @@ export function DeliveryFieldAtlas({
         <rect x="28" y="0" width="744" height="560" fill="#cfdce6" />
         <path d="M28 410 Q400 390 772 410 L772 560 L28 560 Z" fill="#bccdd9" />
 
-        {/* Patient's dorsal recumbent legs/thighs */}
-        <path d="M40 30 C165 24 252 124 258 260 C262 345 215 412 135 462 L40 462 Z" fill={`url(#${prefix}-thigh-l)`} stroke="#a36e4f" strokeWidth="2" />
-        <path d="M760 30 C635 24 548 124 542 260 C538 345 585 412 665 462 L760 462 Z" fill={`url(#${prefix}-thigh-r)`} stroke="#a36e4f" strokeWidth="2" />
-        {/* Light-blue hospital gown draped over thighs & upper pelvis */}
-        <path d="M28 0 L772 0 L740 132 Q400 164 60 132 Z" fill="#89aed0" stroke="#6488ab" strokeWidth="2.5" />
-        <path d="M28 0 L248 0 C222 145 210 265 186 435 L28 435 Z" fill="#89aed0" stroke="#6488ab" strokeWidth="2" opacity="0.88" />
-        <path d="M772 0 L552 0 C578 145 590 265 614 435 L772 435 Z" fill="#89aed0" stroke="#6488ab" strokeWidth="2" opacity="0.88" />
-
         {/* STEP 3: STERILE TEAL DRAPE placed under Mrs Lai's buttocks */}
         {draped && (
           <g filter={`url(#${prefix}-shadow)`}>
-            <path d="M130 330 Q400 300 670 330 L725 552 L75 552 Z" fill={`url(#${prefix}-drape)`} stroke="#315863" strokeWidth="3" />
-            <path d="M170 354 Q400 332 630 354" stroke="#99cbd7" strokeWidth="3" strokeOpacity="0.48" fill="none" />
-            <path d="M145 450 Q400 434 655 450" stroke="#2d515c" strokeWidth="2.5" strokeOpacity="0.3" fill="none" />
+            <path d="M115 322 Q400 296 685 322 L735 552 L65 552 Z" fill={`url(#${prefix}-drape)`} stroke="#315863" strokeWidth="3" />
+            <path d="M165 348 Q400 328 635 348" stroke="#99cbd7" strokeWidth="3" strokeOpacity="0.48" fill="none" />
+            <path d="M140 448 Q400 432 660 448" stroke="#2d515c" strokeWidth="2.5" strokeOpacity="0.3" fill="none" />
           </g>
         )}
 
         {/* Perineal & pelvic clinical region */}
         <path
-          d="M242 124 C320 96 480 96 558 124 C596 205 592 315 538 374 C480 412 320 412 262 374 C208 315 204 205 242 124 Z"
+          d="M210 112 C305 84 495 84 590 112 C618 205 606 318 548 378 C482 414 318 414 252 378 C194 318 182 205 210 112 Z"
           fill={`url(#${prefix}-skin)`}
           stroke="#a87051"
           strokeWidth="2.2"
         />
+        {/* Soft inguinal & labia contours */}
+        <path d="M400 132 C345 148 308 196 312 248 C316 290 348 320 385 326" fill="none" stroke="#b27858" strokeWidth="3" strokeLinecap="round" opacity="0.58" />
+        <path d="M400 132 C455 148 492 196 488 248 C484 290 452 320 415 326" fill="none" stroke="#b27858" strokeWidth="3" strokeLinecap="round" opacity="0.58" />
+
+        {/* Light-blue hospital gown draped cleanly over flexed thighs & upper pelvis (no stray skin strips) */}
+        <path d="M28 0 L248 0 C220 135 212 250 232 370 L175 432 L28 432 Z" fill="#89aed0" stroke="#6488ab" strokeWidth="2.2" />
+        <path d="M772 0 L552 0 C580 135 588 250 568 370 L625 432 L772 432 Z" fill="#89aed0" stroke="#6488ab" strokeWidth="2.2" />
+        <path d="M28 0 L772 0 L740 120 Q400 152 60 120 Z" fill="#89aed0" stroke="#6488ab" strokeWidth="2.5" />
+        <path d="M75 104 Q400 132 725 104" stroke="#b8d4ec" strokeWidth="3" strokeOpacity="0.45" fill="none" />
 
         {/* Introitus & crowning silhouette */}
         <ellipse cx="400" cy="232" rx="70" ry="80" fill={`url(#${prefix}-mucosa)`} stroke="#8c303e" strokeWidth="2.5" />
